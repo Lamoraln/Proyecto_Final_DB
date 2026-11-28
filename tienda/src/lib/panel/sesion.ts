@@ -65,3 +65,18 @@ export function paginaInicio(cuenta: Perfil | null): string {
 export function permiteSede(cuenta: Perfil | null, sedeId: number | string): boolean {
   return Boolean(cuenta && (cuenta.sedes === null || cuenta.sedes.includes(Number(sedeId))));
 }
+
+// Coordinación layout ↔ página sin depender del orden de los scripts.
+// El layout llama a `marcarListo(cuenta)` cuando la sesión y el permiso están
+// validados; cada página espera `cuandoListo()`. Como es una promesa, funciona
+// tanto si la página se suscribe antes como después de que el layout resuelva.
+let _resolverListo: (cuenta: Perfil) => void;
+const _listo: Promise<Perfil> = new Promise((r) => { _resolverListo = r; });
+
+export function marcarListo(cuenta: Perfil) {
+  _resolverListo(cuenta);
+}
+
+export function cuandoListo(): Promise<Perfil> {
+  return _listo;
+}

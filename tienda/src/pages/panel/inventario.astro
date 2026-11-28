@@ -33,6 +33,7 @@ import Panel from '../../layouts/Panel.astro';
 
   <script>
     import { cargarSedes, listarInventario, guardarMinimo, clasificar, type FilaInventario } from '../../lib/panel/inventario';
+    import { cuandoListo } from '../../lib/panel/sesion';
 
     const ETIQUETA: Record<string, string> = {
       disponible: 'Disponible', bajo: 'Bajo mínimo', agotado: 'Agotado', ausente: 'Sin registro',
@@ -40,8 +41,7 @@ import Panel from '../../layouts/Panel.astro';
     let filas: FilaInventario[] = [];
     let carga = 0;
 
-    document.addEventListener('panel:listo', async (ev: any) => {
-      const cuenta = ev.detail;
+    cuandoListo().then(async (cuenta) => {
       const selSede = document.getElementById('sede') as HTMLSelectElement;
       const { permitidas } = await cargarSedes(cuenta);
       permitidas.forEach((s) => selSede.add(new Option(s.nombre, String(s.id))));

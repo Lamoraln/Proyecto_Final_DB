@@ -39,7 +39,7 @@ const { titulo, pagina } = Astro.props;
 
     <script define:vars={{ pagina }}>
       import {
-        sesionActual, permitePantalla, paginaInicio, paginasPorRol, cerrarSesion,
+        sesionActual, permitePantalla, paginaInicio, paginasPorRol, cerrarSesion, marcarListo,
       } from '../lib/panel/sesion';
 
       const ETIQUETAS = {
@@ -85,7 +85,7 @@ const { titulo, pagina } = Astro.props;
             `<p style="padding:0 20px 20px"><a class="enlace-detalle" href="/panel/${paginaInicio(cuenta)}">Volver a mi inicio</a></p></section>`;
           main.hidden = false;
         } else {
-          document.dispatchEvent(new CustomEvent('panel:listo', { detail: cuenta }));
+          marcarListo(cuenta);
           main.hidden = false;
         }
       }

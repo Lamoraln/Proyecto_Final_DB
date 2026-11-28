@@ -10,8 +10,9 @@ import Panel from '../../layouts/Panel.astro';
 
   <script>
     import { consultar, montarDirectorio, mostrarErrorConsulta, type Vista } from '../../lib/panel/api';
+    import { cuandoListo } from '../../lib/panel/sesion';
 
-    document.addEventListener('panel:listo', async () => {
+    cuandoListo().then(async () => {
       const cont = document.getElementById('directorio')!;
       try {
         const dir = await consultar<any>('identidad/directorio');

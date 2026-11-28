@@ -10,12 +10,13 @@ import Panel from '../../layouts/Panel.astro';
     import { consultar, indiceCatalogo, montarDirectorio, mostrarErrorConsulta, type Vista } from '../../lib/panel/api';
     import { listarPedidosVenta } from '../../lib/panel/operacion';
     import { cargarSedes } from '../../lib/panel/inventario';
+    import { cuandoListo } from '../../lib/panel/sesion';
 
-    document.addEventListener('panel:listo', async (ev: any) => {
+    cuandoListo().then(async (cuenta) => {
       const cont = document.getElementById('directorio')!;
       const clave = (sede: number, pedido: string, sku: string) => JSON.stringify([sede, pedido, sku]);
       try {
-        const { permitidas } = await cargarSedes(ev.detail);
+        const { permitidas } = await cargarSedes(cuenta);
         const nombres = new Map(permitidas.map((s) => [s.id, s.nombre]));
         const [pedidos, registros, productos] = await Promise.all([
           listarPedidosVenta(),

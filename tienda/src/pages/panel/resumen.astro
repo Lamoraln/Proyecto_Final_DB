@@ -29,7 +29,7 @@ import Panel from '../../layouts/Panel.astro';
 
   <script>
     import { consultar, montarDirectorio, mostrarErrorConsulta, dineroCOP, type Vista } from '../../lib/panel/api';
-    import { permitePantalla, sesionActual } from '../../lib/panel/sesion';
+    import { permitePantalla, sesionActual, cuandoListo } from '../../lib/panel/sesion';
     import { clasificar } from '../../lib/panel/inventario';
 
     const fmt = new Intl.NumberFormat('es-CO');
@@ -46,7 +46,7 @@ import Panel from '../../layouts/Panel.astro';
       reporte_corporativo: 'Reporte corporativo',
     };
 
-    document.addEventListener('panel:listo', async () => {
+    cuandoListo().then(async () => {
       const permiteDetalle = permitePantalla(sesionActual(), 'inventario');
       cargarResumen(permiteDetalle);
       cargarConsolidado();

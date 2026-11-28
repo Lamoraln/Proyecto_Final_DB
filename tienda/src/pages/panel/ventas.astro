@@ -22,9 +22,9 @@ import Panel from '../../layouts/Panel.astro';
     import { listarPedidosVenta, fecha, badgeEstado } from '../../lib/panel/operacion';
     import { cargarSedes } from '../../lib/panel/inventario';
     import { dineroCOP } from '../../lib/panel/api';
+    import { cuandoListo } from '../../lib/panel/sesion';
 
-    document.addEventListener('panel:listo', async (ev: any) => {
-      const cuenta = ev.detail;
+    cuandoListo().then(async (cuenta) => {
       const filSede = document.getElementById('sede-venta') as HTMLSelectElement;
       const filEstado = document.getElementById('estado-venta') as HTMLSelectElement;
       const soloSaldo = document.getElementById('solo-saldo') as HTMLInputElement;

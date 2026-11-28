@@ -18,8 +18,9 @@ import Panel from '../../layouts/Panel.astro';
 
   <script>
     import { listarTransferencias, fecha, badgeEstado } from '../../lib/panel/operacion';
+    import { cuandoListo } from '../../lib/panel/sesion';
 
-    document.addEventListener('panel:listo', async () => {
+    cuandoListo().then(async () => {
       const filEstado = document.getElementById('estado-tr') as HTMLSelectElement;
       const filDestino = document.getElementById('destino-tr') as HTMLSelectElement;
       const filtros = document.getElementById('filtros-tr')!;
