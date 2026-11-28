@@ -1,0 +1,153 @@
+---
+import Panel from '../../layouts/Panel.astro';
+---
+<Panel titulo="Resumen multisede" pagina="resumen">
+  <section class="hero"><div><h1>Resumen multisede</h1>
+    <p>Indicadores corporativos, consolidado por sede y vistas SQL.</p></div></section>
+
+  <section class="cards" id="indicadores"></section>
+
+  <section class="panel">
+    <div class="panel-title"><h2>Inventario por sede</h2><span id="estado-resumen"></span></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Sede</th><th class="number">Unidades</th><th class="number">Bajo mínimo</th>
+        <th class="number">Agotadas</th><th class="number">Sin registro</th><th>Detalle</th></tr></thead>
+      <tbody id="filas-sedes"></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title"><h2>Consolidado operativo por sede</h2></div>
+    <div id="tabla-consolidado"><p class="empty">Cargando…</p></div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-title"><h2>Vistas SQL</h2></div>
+    <div class="filters"><label>Vista <select id="vista-sql"><option value="">Elige una vista…</option></select></label></div>
+    <div id="resultado-vista" aria-live="polite"></div>
+  </section>
+
+  <script>
+    import { consultar, montarDirectorio, mostrarErrorConsulta, dineroCOP, type Vista } from '../../lib/panel/api';
+    import { permitePantalla, sesionActual } from '../../lib/panel/sesion';
+    import { clasificar } from '../../lib/panel/inventario';
+
+    const fmt = new Intl.NumberFormat('es-CO');
+    const VISTAS: Record<string, string> = {
+      inventario_por_sede: 'Inventario por sede',
+      alertas_reabastecimiento: 'Alertas de reabastecimiento',
+      productos_sin_inventario: 'Productos sin inventario',
+      ventas_mensuales_por_sede: 'Ventas mensuales',
+      pedidos_pendientes: 'Pedidos pendientes',
+      saldos_pendientes: 'Saldos pendientes',
+      compras_pendientes: 'Compras pendientes',
+      transferencias_en_transito: 'Transferencias en tránsito',
+      devoluciones_por_producto: 'Devoluciones por producto',
+      reporte_corporativo: 'Reporte corporativo',
+    };
+
+    document.addEventListener('panel:listo', async () => {
+      const permiteDetalle = permitePantalla(sesionActual(), 'inventario');
+      cargarResumen(permiteDetalle);
+      cargarConsolidado();
+      prepararVistas();
+    });
+
+    function consolidar(registros: any[]) {
+      const t: Record<string, number> = { unidades: 0, bajo: 0, agotado: 0, ausente: 0 };
+      for (const r of registros) {
+        t.unidades += r.existencia ?? 0;
+        const e = clasificar(r);
+        if (e !== 'disponible') t[e]++;
+      }
+      return t;
+    }
+
+    async function cargarResumen(permiteDetalle: boolean) {
+      const estado = document.getElementById('estado-resumen')!;
+      try {
+        const [inventario, ausencias, sedes] = await Promise.all([
+          consultar<any[]>('reportes/inventario'),
+          consultar<any[]>('reportes/ausencias'),
+          consultar<any[]>('reportes/consolidado'),
+        ]);
+        const ausentes = new Map(ausencias.map((a) => [a.id_sede, a.ausentes]));
+        const porSede = new Map<number, any[]>();
+        for (const f of inventario) {
+          if (!porSede.has(f.id_sede)) porSede.set(f.id_sede, []);
+          porSede.get(f.id_sede)!.push({ existencia: f.existencia_actual, minimo: f.stock_minimo });
+        }
+        const resumen = sedes.map((s) => {
+          const r = consolidar(porSede.get(s.id_sede) ?? []);
+          r.ausente = ausentes.get(s.id_sede) ?? 0;
+          return { id: s.id_sede, nombre: s.nombre_sede, r };
+        });
+        const total = resumen.reduce((acc, { r }) => {
+          for (const k of Object.keys(acc)) acc[k] += r[k];
+          return acc;
+        }, { unidades: 0, bajo: 0, agotado: 0, ausente: 0 } as Record<string, number>);
+
+        resumen.sort((a, b) => b.r.agotado - a.r.agotado || b.r.bajo - a.r.bajo ||
+          a.nombre.localeCompare(b.nombre, 'es-CO'));
+
+        document.getElementById('indicadores')!.innerHTML = [
+          ['Unidades registradas', total.unidades, 'disponible'],
+          ['Referencias bajo mínimo', total.bajo, 'bajo'],
+          ['Referencias agotadas', total.agotado, 'agotado'],
+          ['Referencias sin registro', total.ausente, 'ausente'],
+        ].map(([t, v, c]) => `<article class="card"><span><i class="dot ${c}"></i>${t}</span><strong>${fmt.format(v as number)}</strong></article>`).join('');
+
+        document.getElementById('filas-sedes')!.innerHTML = resumen.map((s) => {
+          const detalle = permiteDetalle
+            ? `<a class="enlace-detalle" href="/panel/inventario?sede=${s.id}">Ver inventario →</a>` : '—';
+          return `<tr><th scope="row">${s.nombre}</th><td class="number">${fmt.format(s.r.unidades)}</td>` +
+            `<td class="number">${fmt.format(s.r.bajo)}</td><td class="number">${fmt.format(s.r.agotado)}</td>` +
+            `<td class="number">${fmt.format(s.r.ausente)}</td><td>${detalle}</td></tr>`;
+        }).join('');
+        estado.textContent = `${resumen.length} sedes`;
+      } catch (e) {
+        estado.textContent = e instanceof Error ? e.message : 'Error al cargar.';
+      }
+    }
+
+    async function cargarConsolidado() {
+      const cont = document.getElementById('tabla-consolidado')!;
+      try {
+        const reporte = await consultar<any[]>('reportes/consolidado');
+        montarDirectorio(cont, [{
+          titulo: 'Todas las sedes',
+          columnas: ['Sede', 'Productos activos', 'Unidades', 'Ventas confirmadas',
+            'Pedidos pendientes', 'Compras abiertas', 'Traslados en tránsito'],
+          filas: reporte.map((r) => [r.nombre_sede, r.productos_activos, r.unidades_existencia,
+            dineroCOP(r.total_ventas), r.pedidos_pendientes, r.compras_pendientes, r.transferencias_en_transito]),
+        }], 'Alcance');
+      } catch (e) {
+        mostrarErrorConsulta(cont, e);
+      }
+    }
+
+    function prepararVistas() {
+      const selector = document.getElementById('vista-sql') as HTMLSelectElement;
+      const resultado = document.getElementById('resultado-vista')!;
+      for (const [clave, nombre] of Object.entries(VISTAS)) selector.add(new Option(nombre, clave));
+      let carga = 0;
+      selector.addEventListener('change', async () => {
+        const version = ++carga;
+        const sel = selector.value;
+        resultado.textContent = sel ? 'Consultando vista…' : '';
+        if (!sel) return;
+        try {
+          const vista = await consultar<any>('reportes/vistas/' + encodeURIComponent(sel));
+          if (version !== carga) return;
+          montarDirectorio(resultado, [{
+            titulo: VISTAS[sel],
+            columnas: vista.columnas.map((c: string) => c.replaceAll('_', ' ')),
+            filas: vista.filas.map((f: any) => vista.columnas.map((c: string) => f[c])),
+          } as Vista], 'Vista activa');
+        } catch (e) {
+          if (version === carga) resultado.textContent = e instanceof Error ? e.message : 'Error.';
+        }
+      });
+    }
+  </script>
+</Panel>

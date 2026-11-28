@@ -1,0 +1,78 @@
+---
+import Panel from '../../layouts/Panel.astro';
+---
+<Panel titulo="Compras y recepciones" pagina="compras">
+  <section class="hero"><div><h1>Compras y recepciones</h1>
+    <p>Órdenes de compra y su recepción por almacén.</p></div></section>
+  <section class="panel">
+    <div class="panel-title"><h2>Órdenes</h2><span id="conteo"></span></div>
+    <form class="filters" id="filtros-compra">
+      <label>Sede <select id="sede-compra"><option value="">Todas</option></select></label>
+      <label>Estado <select id="estado-compra">
+        <option value="">Todos</option><option>PENDIENTE</option><option>PARCIAL</option>
+        <option>RECIBIDA</option><option>CANCELADA</option></select></label>
+      <button type="reset">Limpiar</button>
+    </form>
+    <div id="ordenes"></div>
+  </section>
+
+  <script>
+    import { listarOrdenesCompra, fecha, badgeEstado } from '../../lib/panel/operacion';
+    import { cargarSedes } from '../../lib/panel/inventario';
+
+    document.addEventListener('panel:listo', async (ev: any) => {
+      const cuenta = ev.detail;
+      const filSede = document.getElementById('sede-compra') as HTMLSelectElement;
+      const filEstado = document.getElementById('estado-compra') as HTMLSelectElement;
+      const filtros = document.getElementById('filtros-compra')!;
+      const conteo = document.getElementById('conteo')!;
+      const listado = document.getElementById('ordenes')!;
+
+      const { permitidas } = await cargarSedes(cuenta);
+      permitidas.forEach((s) => filSede.add(new Option(s.nombre, String(s.id))));
+
+      // Suma recibida por SKU a partir de las recepciones.
+      function recibidaPorSku(orden: any): Map<string, number> {
+        const mapa = new Map<string, number>();
+        for (const r of orden.recepciones) for (const l of r.lineas) {
+          mapa.set(l.sku, (mapa.get(l.sku) ?? 0) + (l.cantidad_recibida ?? l.cantidad ?? 0));
+        }
+        return mapa;
+      }
+
+      let ordenes: any[] = [];
+      function render() {
+        const visibles = ordenes.filter((o) =>
+          (!filSede.value || o.sedeId === Number(filSede.value)) &&
+          (!filEstado.value || o.estado === filEstado.value));
+        conteo.textContent = `${visibles.length} de ${ordenes.length} órdenes`;
+        if (visibles.length === 0) { listado.innerHTML = '<p class="empty">No hay órdenes con estos filtros.</p>'; return; }
+        listado.innerHTML = visibles.map((o) => {
+          const recibida = recibidaPorSku(o);
+          const filas = o.lineas.map((l: any) => {
+            const solicitada = l.cantidad_solicitada ?? l.cantidad ?? 0;
+            const rec = recibida.get(l.sku) ?? 0;
+            const pendiente = o.estado === 'CANCELADA' ? 'No aplica' : String(solicitada - rec);
+            return `<tr><th scope="row">${l.producto}<small>${l.sku}</small></th>` +
+              `<td class="number">${solicitada}</td><td class="number">${rec}</td><td class="number">${pendiente}</td></tr>`;
+          }).join('');
+          return `<details class="traslado"><summary>
+            <span><strong>${o.codigo} · ${o.proveedor}</strong><small>${o.almacen} · estimada ${fecha(o.fechaEstimada)}</small></span>
+            ${badgeEstado(o.estado)}</summary>
+            <div class="table-wrap"><table><thead><tr><th>Producto</th><th class="number">Solicitada</th>
+              <th class="number">Recibida</th><th class="number">Pendiente</th></tr></thead><tbody>${filas}</tbody></table></div></details>`;
+        }).join('');
+      }
+
+      filtros.addEventListener('change', render);
+      filtros.addEventListener('reset', () => setTimeout(render));
+
+      try {
+        ordenes = await listarOrdenesCompra();
+        render();
+      } catch (e) {
+        conteo.textContent = e instanceof Error ? e.message : 'Error al cargar.';
+      }
+    });
+  </script>
+</Panel>

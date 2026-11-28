@@ -1,0 +1,17 @@
+---
+// Punto de entrada del panel: redirige al inicio del rol o al login.
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Panel · DistribuRed</title>
+  </head>
+  <body>
+    <script>
+      import { sesionActual, paginaInicio } from '../../lib/panel/sesion';
+      const cuenta = sesionActual();
+      window.location.replace(cuenta ? `/panel/${paginaInicio(cuenta)}` : '/panel/login');
+    </script>
+  </body>
+</html>

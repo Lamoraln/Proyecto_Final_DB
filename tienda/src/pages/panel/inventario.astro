@@ -1,0 +1,134 @@
+---
+import Panel from '../../layouts/Panel.astro';
+---
+<Panel titulo="Inventario por sede" pagina="inventario">
+  <section class="hero">
+    <div><h1>Inventario por sede</h1><p>Existencias y mínimos de reorden.</p></div>
+    <label>Sede <select id="sede"></select></label>
+  </section>
+
+  <section class="cards" id="resumen"></section>
+
+  <section class="panel">
+    <div class="panel-title"><h2>Productos</h2><span id="conteo"></span></div>
+    <form class="filters" id="filtros">
+      <label class="search">Buscar <input id="buscar" type="search" placeholder="Nombre o SKU" /></label>
+      <label>Estado <select id="estado">
+        <option value="">Todos</option>
+        <option value="disponible">Disponible</option>
+        <option value="bajo">Bajo mínimo</option>
+        <option value="agotado">Agotado</option>
+        <option value="ausente">Sin registro</option>
+      </select></label>
+      <button type="reset">Limpiar</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Producto</th><th>Categoría</th><th>Almacén</th>
+          <th class="number">Existencia</th><th class="number">Mínimo</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="filas"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    import { cargarSedes, listarInventario, guardarMinimo, clasificar, type FilaInventario } from '../../lib/panel/inventario';
+
+    const ETIQUETA: Record<string, string> = {
+      disponible: 'Disponible', bajo: 'Bajo mínimo', agotado: 'Agotado', ausente: 'Sin registro',
+    };
+    let filas: FilaInventario[] = [];
+    let carga = 0;
+
+    document.addEventListener('panel:listo', async (ev: any) => {
+      const cuenta = ev.detail;
+      const selSede = document.getElementById('sede') as HTMLSelectElement;
+      const { permitidas } = await cargarSedes(cuenta);
+      permitidas.forEach((s) => selSede.add(new Option(s.nombre, String(s.id))));
+
+      // Enlace profundo desde el resumen (?sede=ID).
+      const pedida = new URLSearchParams(location.search).get('sede');
+      if (pedida && permitidas.some((s) => String(s.id) === pedida)) selSede.value = pedida;
+
+      const buscar = document.getElementById('buscar') as HTMLInputElement;
+      const estado = document.getElementById('estado') as HTMLSelectElement;
+      document.getElementById('filtros')!.addEventListener('input', pintar);
+      document.getElementById('filtros')!.addEventListener('reset', () => setTimeout(pintar));
+      selSede.addEventListener('change', cargar);
+
+      function kpis() {
+        const cont: Record<string, number> = { disponible: 0, bajo: 0, agotado: 0, ausente: 0 };
+        filas.forEach((f) => cont[clasificar(f)]++);
+        const resumen = document.getElementById('resumen')!;
+        resumen.innerHTML = (['disponible', 'bajo', 'agotado', 'ausente'] as const).map((k) =>
+          `<div class="card"><span><i class="dot ${k}"></i>${ETIQUETA[k]}</span><strong>${cont[k]}</strong></div>`).join('');
+      }
+
+      function pintar() {
+        const termino = buscar.value.trim().toLocaleLowerCase('es-CO');
+        const filtroEstado = estado.value;
+        const visibles = filas.filter((f) => {
+          const coincide = (f.nombre + ' ' + f.sku).toLocaleLowerCase('es-CO').includes(termino);
+          return coincide && (!filtroEstado || clasificar(f) === filtroEstado);
+        });
+        document.getElementById('conteo')!.textContent = `${visibles.length} de ${filas.length} productos`;
+        const cuerpo = document.getElementById('filas')!;
+        cuerpo.innerHTML = '';
+        if (visibles.length === 0) {
+          cuerpo.innerHTML = '<tr><td colspan="7" class="empty">No hay productos para este filtro.</td></tr>';
+          return;
+        }
+        for (const f of visibles) {
+          const clase = clasificar(f);
+          const tr = document.createElement('tr');
+          tr.innerHTML =
+            `<th scope="row">${f.nombre}<small>${f.sku}</small></th>` +
+            `<td>${f.categoria}</td><td>${f.almacen ?? '—'}</td>` +
+            `<td class="number">${f.existencia ?? '—'}</td>` +
+            `<td class="number">${f.minimo ?? '—'}</td>` +
+            `<td><span class="badge ${clase}">${ETIQUETA[clase]}</span></td><td></td>`;
+          if (f.editable) {
+            const boton = document.createElement('button');
+            boton.textContent = 'Editar';
+            boton.addEventListener('click', () => editar(f));
+            tr.lastElementChild!.appendChild(boton);
+          }
+          cuerpo.appendChild(tr);
+        }
+      }
+
+      async function editar(f: FilaInventario) {
+        const entrada = window.prompt(`Nuevo mínimo para ${f.nombre}`, String(f.minimo ?? 0));
+        if (entrada === null) return;
+        const minimo = Number(entrada);
+        if (!Number.isInteger(minimo) || minimo < 0 || minimo > 2147483647) {
+          window.alert('Escribe un entero entre 0 y 2147483647.');
+          return;
+        }
+        try {
+          await guardarMinimo(f, minimo);
+          await cargar();
+        } catch (e) {
+          window.alert(e instanceof Error ? e.message : 'No se pudo guardar.');
+        }
+      }
+
+      async function cargar() {
+        const mio = ++carga;
+        document.getElementById('conteo')!.textContent = 'Cargando…';
+        try {
+          const datos = await listarInventario(Number(selSede.value));
+          if (mio !== carga) return; // descarta respuestas obsoletas
+          filas = datos;
+          kpis();
+          pintar();
+        } catch (e) {
+          if (mio !== carga) return;
+          document.getElementById('conteo')!.textContent = e instanceof Error ? e.message : 'Error al cargar.';
+        }
+      }
+
+      await cargar();
+    });
+  </script>
+</Panel>

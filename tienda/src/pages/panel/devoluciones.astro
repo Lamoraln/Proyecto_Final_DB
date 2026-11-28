@@ -1,0 +1,63 @@
+---
+import Panel from '../../layouts/Panel.astro';
+---
+<Panel titulo="Devoluciones" pagina="devoluciones">
+  <section class="hero"><div><h1>Devoluciones</h1>
+    <p>Historial de devoluciones y saldo devolvible por línea.</p></div></section>
+  <section class="panel directorio" id="directorio"><p class="empty">Cargando…</p></section>
+
+  <script>
+    import { consultar, indiceCatalogo, montarDirectorio, mostrarErrorConsulta, type Vista } from '../../lib/panel/api';
+    import { listarPedidosVenta } from '../../lib/panel/operacion';
+    import { cargarSedes } from '../../lib/panel/inventario';
+
+    document.addEventListener('panel:listo', async (ev: any) => {
+      const cont = document.getElementById('directorio')!;
+      const clave = (sede: number, pedido: string, sku: string) => JSON.stringify([sede, pedido, sku]);
+      try {
+        const { permitidas } = await cargarSedes(ev.detail);
+        const nombres = new Map(permitidas.map((s) => [s.id, s.nombre]));
+        const [pedidos, registros, productos] = await Promise.all([
+          listarPedidosVenta(),
+          consultar<any[]>('ventas/devoluciones'),
+          indiceCatalogo<any>('productos', 'id_producto'),
+        ]);
+        const devoluciones = registros.map((r) => ({
+          codigo: 'DV-' + r.id_devolucion, sedeId: r.id_sede, pedido: 'PV-' + r.id_pedido,
+          sku: productos.get(r.id_producto)?.sku ?? String(r.id_producto),
+          producto: productos.get(r.id_producto)?.nombre ?? `Producto #${r.id_producto}`,
+          cantidad: r.cantidad, estado: r.estado, motivo: r.motivo,
+        }));
+        const lineas = pedidos
+          .filter((p) => ['CONFIRMADO', 'COMPLETADO'].includes(p.estado))
+          .flatMap((p) => p.lineas.map((l: any) => ({ ...l, sedeId: p.sedeId, pedido: p.codigo })));
+        const porClave = new Map(lineas.map((l) => [clave(l.sedeId, l.pedido, l.sku), l]));
+        const aprobadas = new Map<string, number>();
+
+        const historial = devoluciones.map((d) => {
+          const id = clave(d.sedeId, d.pedido, d.sku);
+          const linea = porClave.get(id);
+          if (d.estado === 'APROBADA') aprobadas.set(id, (aprobadas.get(id) ?? 0) + d.cantidad);
+          return [d.codigo, d.pedido, nombres.get(d.sedeId) ?? `Sede ${d.sedeId}`,
+            linea?.producto ?? d.producto, d.cantidad, d.estado, d.motivo];
+        });
+
+        const vistas: Vista[] = [
+          { titulo: 'Historial de devoluciones',
+            columnas: ['Devolución', 'Pedido', 'Sede', 'Producto', 'Unidades', 'Estado', 'Motivo'],
+            filas: historial },
+          { titulo: 'Saldo devolvible por línea',
+            columnas: ['Pedido', 'Sede', 'SKU', 'Producto', 'Vendidas', 'Aprobadas', 'Devolvibles'],
+            filas: lineas.map((l) => {
+              const dev = aprobadas.get(clave(l.sedeId, l.pedido, l.sku)) ?? 0;
+              return [l.pedido, nombres.get(l.sedeId) ?? `Sede ${l.sedeId}`, l.sku, l.producto,
+                l.cantidad, dev, l.cantidad - dev];
+            }) },
+        ];
+        montarDirectorio(cont, vistas, 'Consulta');
+      } catch (e) {
+        mostrarErrorConsulta(cont, e);
+      }
+    });
+  </script>
+</Panel>
