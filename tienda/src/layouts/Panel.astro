@@ -16,7 +16,7 @@ const { titulo, pagina } = Astro.props;
     <title>{titulo} · DistribuRed</title>
     <link rel="stylesheet" href="/panel.css" />
   </head>
-  <body class="panel-body">
+  <body class="panel-body" data-pagina={pagina}>
     <aside class="sidebar" id="barra-lateral" hidden>
       <a class="brand" href="/panel/"><span class="logo" aria-hidden="true">◆</span> DistribuRed</a>
       <nav aria-label="Navegación principal" id="menu"></nav>
@@ -37,12 +37,16 @@ const { titulo, pagina } = Astro.props;
       </main>
     </div>
 
-    <script define:vars={{ pagina }}>
+    <script>
       import {
         sesionActual, permitePantalla, paginaInicio, paginasPorRol, cerrarSesion, marcarListo,
       } from '../lib/panel/sesion';
 
-      const ETIQUETAS = {
+      // La pantalla actual llega por un atributo del body (no por define:vars,
+      // que convertiría este script en no-módulo y rompería los import).
+      const pagina = document.body.dataset.pagina!;
+
+      const ETIQUETAS: Record<string, [string, string]> = {
         inventario: ['Inventario', '▦'],
         resumen: ['Resumen multisede', '▤'],
         transferencias: ['Transferencias', '⇄'],
@@ -54,14 +58,14 @@ const { titulo, pagina } = Astro.props;
       };
 
       const cuenta = sesionActual();
-      const barra = document.getElementById('barra-lateral');
-      const main = document.querySelector('main');
+      const barra = document.getElementById('barra-lateral')!;
+      const main = document.querySelector('main')!;
 
       if (!cuenta) {
         window.location.replace('/panel/login');
       } else {
         // Menú: solo las pantallas permitidas para el rol.
-        const menu = document.getElementById('menu');
+        const menu = document.getElementById('menu')!;
         for (const clave of paginasPorRol[cuenta.rol] ?? []) {
           const [titulo, icono] = ETIQUETAS[clave];
           const a = document.createElement('a');
@@ -70,8 +74,8 @@ const { titulo, pagina } = Astro.props;
           if (clave === pagina) a.setAttribute('aria-current', 'page');
           menu.appendChild(a);
         }
-        document.querySelector('.perfil-activo').textContent = cuenta.nombre;
-        document.getElementById('cerrar-sesion').addEventListener('click', () => {
+        document.querySelector('.perfil-activo')!.textContent = cuenta.nombre;
+        document.getElementById('cerrar-sesion')!.addEventListener('click', () => {
           cerrarSesion();
           window.location.replace('/panel/login');
         });
