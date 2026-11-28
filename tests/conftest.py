@@ -16,7 +16,8 @@ RAIZ = Path(__file__).resolve().parents[1]
 for ruta in (RAIZ / "services",
              RAIZ / "services" / "identidad-service",
              RAIZ / "services" / "catalogo-service",
-             RAIZ / "services" / "inventario-service"):
+             RAIZ / "services" / "inventario-service",
+             RAIZ / "services" / "ventas-service"):
     sys.path.insert(0, str(ruta))
 
 EMISOR = "distribured-identidad"

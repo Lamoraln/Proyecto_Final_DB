@@ -1,10 +1,61 @@
-from fastapi import Depends, HTTPException, Query
+from fastapi import Depends, Header, HTTPException, Query
+from pydantic import BaseModel, Field
+import os
 
 from comun import BaseDatos, permitir, servicio, sesion
 
 db = BaseDatos(__file__, "db_catalogo")
 app = servicio("Catálogo y Terceros", db)
 consultar = db.consultar
+
+
+# =========================================================================
+# CANAL INTERNO (servicio a servicio): cliente invitado de la tienda
+# Ventas crea o reutiliza el cliente del checkout sin exponer escritura de
+# clientes al público. Se autentica con el secreto compartido entre servicios.
+# =========================================================================
+
+def servicio_interno(x_servicio_interno: str = Header(default="")):
+    esperado = db.config.get("SECRETO_INTERNO") or os.getenv("SECRETO_INTERNO")
+    if not esperado:
+        raise HTTPException(503, "El canal interno de catálogo no está configurado.")
+    if x_servicio_interno != esperado:
+        raise HTTPException(401, "Credencial de servicio interno inválida.")
+    return True
+
+
+class ClienteInvitado(BaseModel):
+    tipo_documento: str = Field(min_length=1, max_length=20)
+    num_documento: str = Field(min_length=1, max_length=30)
+    nombre_completo: str = Field(min_length=1, max_length=150)
+    correo: str | None = Field(default=None, max_length=100)
+    telefono: str | None = Field(default=None, max_length=30)
+    ciudad: str | None = Field(default=None, max_length=50)
+    direccion: str | None = Field(default=None, max_length=150)
+
+
+@app.post("/api/catalogo/interno/cliente")
+def resolver_cliente(datos: ClienteInvitado, _=Depends(servicio_interno)):
+    # Reutiliza el cliente por (tipo_documento, num_documento) o lo crea.
+    with db.conexion() as conexion:
+        fila = conexion.execute("""
+            INSERT INTO catalogo.clientes
+                (tipo_documento, num_documento, nombre_completo, correo,
+                 telefono, ciudad, direccion, tipo_cliente, estado)
+            VALUES (%(td)s, %(nd)s, %(nombre)s, %(correo)s, %(tel)s,
+                    %(ciudad)s, %(dir)s, 'NATURAL', 'ACTIVO')
+            ON CONFLICT (tipo_documento, num_documento) DO UPDATE
+                SET nombre_completo = EXCLUDED.nombre_completo,
+                    correo = COALESCE(EXCLUDED.correo, catalogo.clientes.correo),
+                    telefono = COALESCE(EXCLUDED.telefono, catalogo.clientes.telefono),
+                    ciudad = COALESCE(EXCLUDED.ciudad, catalogo.clientes.ciudad),
+                    direccion = COALESCE(EXCLUDED.direccion, catalogo.clientes.direccion)
+            RETURNING id_cliente
+        """, {"td": datos.tipo_documento, "nd": datos.num_documento,
+              "nombre": datos.nombre_completo, "correo": datos.correo,
+              "tel": datos.telefono, "ciudad": datos.ciudad,
+              "dir": datos.direccion}).fetchone()
+    return {"id_cliente": fila["id_cliente"]}
 
 
 # =========================================================================
