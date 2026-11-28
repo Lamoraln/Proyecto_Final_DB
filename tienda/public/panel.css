@@ -12,6 +12,9 @@ a{color:inherit}
 .sesion-menu{margin-top:auto;display:grid;gap:6px;color:#c1d5d6;font-size:13px}
 .sesion-menu strong{color:#fff}
 .sesion-menu button{cursor:pointer;font:inherit;font-weight:650;background:#22464a;color:#aaf6e3;border:0;border-radius:8px;padding:9px 11px}
+/* Hover propio del boton de cerrar sesion (rojo con texto blanco), por encima
+   de la regla global button:hover. */
+.sesion-menu button:hover{background:#bc3f53;color:#fff}
 .workspace{display:flex;flex-direction:column;min-width:0}
 /* La barra lateral permanece visible al desplazar el contenido; si su propio
    contenido no cabe, se desplaza dentro de ella. */
@@ -60,6 +63,11 @@ small{display:block;color:var(--muted);font-weight:400}
 .badge.agotado{background:#fce6eb;color:#962842}
 .badge.ausente{background:#eaf0f3;color:#4c5c68}
 .empty{text-align:center;color:var(--muted);padding:30px}
+/* Tablas de consulta (directorio, vistas SQL, consolidado): el texto se ajusta
+   en varias lineas para que las tablas con muchas columnas quepan a lo ancho
+   sin necesidad de scroll horizontal. */
+.directorio table,#resultado-vista table,#tabla-consolidado table{white-space:normal;table-layout:auto}
+.directorio th,.directorio td,#resultado-vista th,#resultado-vista td,#tabla-consolidado th,#tabla-consolidado td{white-space:normal;word-break:break-word}
 .traslado{border-top:1px solid var(--line)}
 .traslado summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:14px 20px;cursor:pointer}
 .traslado table{margin-bottom:10px}
