@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DistribuRed · Tienda (prueba)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+    h1 { font-size: 1.4rem; }
+    .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .75rem; }
+    .producto { border: 1px solid #ddd; border-radius: 8px; padding: .75rem; }
+    .producto h3 { font-size: .95rem; margin: 0 0 .25rem; }
+    .precio { color: #0a7; font-weight: 600; }
+    button { cursor: pointer; border: 0; border-radius: 6px; padding: .4rem .7rem; background: #0a7; color: #fff; }
+    button.sec { background: #eee; color: #333; }
+    .carrito, .salida { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-top: 1rem; }
+    label { display: block; font-size: .85rem; margin: .4rem 0 .1rem; }
+    input, select { width: 100%; padding: .4rem; box-sizing: border-box; }
+    .fila2 { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+    pre { background: #0f1720; color: #d6f; padding: 1rem; border-radius: 8px; overflow: auto; }
+    .ok { color: #0a7; } .mal { color: #c22; }
+  </style>
+</head>
+<body>
+  <h1>DistribuRed · Tienda (página de prueba de checkout)</h1>
+  <p>Esta página verifica el flujo público de compra a través de la pasarela. Es temporal: la tienda final se construye en Astro.</p>
+
+  <section>
+    <h2>Catálogo</h2>
+    <div class="rejilla" id="catalogo">Cargando…</div>
+  </section>
+
+  <section class="carrito">
+    <h2>Carrito</h2>
+    <div id="carrito">Vacío</div>
+  </section>
+
+  <section class="carrito">
+    <h2>Datos de entrega y pago</h2>
+    <div class="fila2">
+      <div><label>Nombre completo</label><input id="nombre" value="Cliente Demo"></div>
+      <div><label>Documento (CC)</label><input id="documento" value="900900900"></div>
+    </div>
+    <div class="fila2">
+      <div><label>Correo</label><input id="correo" value="demo@tienda.co"></div>
+      <div><label>Ciudad</label><select id="ciudad"></select></div>
+    </div>
+    <label>Dirección de entrega</label><input id="direccion" value="Calle 1 # 2-3">
+    <div class="fila2">
+      <div><label>Número de tarjeta</label><input id="numero" value="4111 1111 1111 1111"></div>
+      <div><label>Nombre en la tarjeta</label><input id="tnombre" value="Cliente Demo"></div>
+    </div>
+    <div class="fila2">
+      <div><label>Vencimiento (MM/AAAA)</label>
+        <div class="fila2"><input id="mes" value="12"><input id="anio" value="2099"></div></div>
+      <div><label>CVV</label><input id="cvv" value="123"></div>
+    </div>
+    <p><button id="pagar">Pagar</button></p>
+  </section>
+
+  <section class="salida">
+    <h2>Resultado</h2>
+    <div id="estado">—</div>
+    <pre id="salida">(sin respuesta todavía)</pre>
+  </section>
+
+  <script type="module" src="./src/tienda-prueba.js"></script>
+</body>
+</html>
