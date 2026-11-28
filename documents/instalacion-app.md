@@ -40,19 +40,24 @@
 
 ## Arrancar y comprobar
 
-Ejecuta `python arrancar.py` y visita
-<http://127.0.0.1:8000/login.html>. Desde ese momento el navegador llama a la
-pasarela en el puerto 8000. Cada servicio abre su propia conexión con PostgreSQL.
+Ejecuta `python arrancar.py` para levantar la pasarela y las siete API. En otra
+terminal, levanta la web Astro desde `tienda/` con `npm install` (la primera vez)
+y `npm run dev`. Visita <http://localhost:4321/> para la tienda del cliente y
+<http://localhost:4321/panel/login> para el panel de gestión. El navegador llama
+a la pasarela en el puerto 8000; cada servicio abre su propia conexión con
+PostgreSQL. La pasarela permite el origen de la web mediante la variable
+`ORIGENES_WEB` (por defecto el dev server de Astro).
 
 | Servicio para `arrancar.py` | Carpeta en services | Puerto | Base |
 |---|---|---:|---|
-| web | — | 8000 | — |
+| web | — (pasarela) | 8000 | — |
 | catalogo | catalogo-service | 8001 | db_catalogo |
 | inventarios | inventario-service | 8002 | db_inventario |
 | identidad | identidad-service | 8003 | db_identidad |
 | compras | compras-service | 8004 | db_compras |
 | ventas | ventas-service | 8005 | db_ventas |
 | reportes | reportes-service | 8006 | db_reportes |
+| pago | pago-simulado | 8007 | — (en memoria) |
 
 Cada API expone `/salud` en su puerto para comprobar su base. Puedes usar
 `python arrancar.py <servicio>` en terminales separadas y detener cada proceso

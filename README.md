@@ -2,7 +2,9 @@
 
 DistribuRed reúne catálogo, compras, inventarios, ventas, identidad y reportes.
 Cada servicio se ejecuta en un proceso propio y consulta su instancia PostgreSQL.
-La web usa una pasarela local para acceder a las seis API desde el mismo origen.
+Una pasarela local reparte las llamadas a las siete API (seis servicios más el
+pago simulado). La web —tienda del cliente y panel de gestión— es un proyecto
+Astro independiente en `tienda/` que consume la pasarela.
 
 ## Arranque de la aplicación
 
@@ -18,9 +20,30 @@ python configurar_identidad.py claves
 python arrancar.py
 ```
 
-Abre <http://127.0.0.1:8000/login.html>. Tras la configuración inicial,
-`python arrancar.py` basta para levantar todos los servicios. También puedes
-arrancar uno solo, por ejemplo `python arrancar.py inventarios`.
+Esto levanta la pasarela y las siete API. En otra terminal, levanta la web Astro:
+
+```powershell
+cd tienda
+npm install
+npm run dev
+```
+
+Abre <http://localhost:4321/> para la tienda del cliente y
+<http://localhost:4321/panel/login> para el panel de gestión. También puedes
+arrancar un solo servicio, por ejemplo `python arrancar.py inventarios`.
+
+## La tienda y el panel
+
+- **Tienda del cliente** (`/`): catálogo público, carrito, checkout como invitado
+  y pago simulado. El inventario se descuenta de la sede más cercana por cobertura
+  de ciudad, con reparto entre sedes y compensación si el pago falla.
+- **Panel de gestión** (`/panel`): inicio de sesión de empleados y las pantallas
+  por rol (inventario, ventas, compras, transferencias, catálogo, identidad,
+  devoluciones y resumen multisede).
+
+El pago simulado valida el formato de la tarjeta (Luhn, vencimiento y CVV) y
+aprueba o rechaza al azar con una probabilidad configurable
+(`PAGO_PROB_APROBACION`, por defecto 0.85).
 
 ## Entrega de Bases de Datos
 

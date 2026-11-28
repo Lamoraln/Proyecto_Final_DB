@@ -1,14 +1,26 @@
+import os
 import re
-from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.staticfiles import StaticFiles
+from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="DistribuRed")
-# La web entra por el puerto 8000 y la pasarela reparte las llamadas.
+# La pasarela es solo API: reparte las llamadas /api/... a cada servicio.
+# La web (tienda y panel) la sirve el proyecto Astro en 'tienda/'.
 PUERTOS = {"catalogo": 8001, "inventarios": 8002, "identidad": 8003,
            "compras": 8004, "ventas": 8005, "reportes": 8006, "pago": 8007}
+
+# La web llama a la pasarela desde otro origen (Astro). Permitimos el origen
+# configurado: en desarrollo el dev server de Astro; en producción, Vercel.
+_origenes = [o.strip() for o in os.getenv(
+    "ORIGENES_WEB", "http://localhost:4321,http://127.0.0.1:4321").split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_origenes,
+    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_headers=["authorization", "content-type"],
+)
 
 
 @app.api_route("/api/{servicio}", methods=["GET"])
@@ -37,6 +49,3 @@ async def api(servicio: str, request: Request, recurso: str = ""):
         headers={k: respuesta.headers[k] for k in ("content-type", "www-authenticate")
                  if k in respuesta.headers} | {"Cache-Control": "no-store"},
     )
-
-
-app.mount("/", StaticFiles(directory=Path(__file__).resolve().parents[1] / "frontend", html=True))

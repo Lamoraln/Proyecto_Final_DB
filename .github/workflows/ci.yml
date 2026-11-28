@@ -64,3 +64,28 @@ jobs:
 
       - name: Instalar y verificar la capa de datos
         run: bash scripts/verificar_sql.sh
+
+  build-tienda:
+    name: Build de la tienda Astro
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tienda/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: tienda
+        run: npm ci
+
+      - name: Validar tipos
+        working-directory: tienda
+        run: npx astro check
+
+      - name: Construir
+        working-directory: tienda
+        run: npm run build
+
