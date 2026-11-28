@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 app = FastAPI(title="DistribuRed")
 # La web entra por el puerto 8000 y la pasarela reparte las llamadas.
 PUERTOS = {"catalogo": 8001, "inventarios": 8002, "identidad": 8003,
-           "compras": 8004, "ventas": 8005, "reportes": 8006}
+           "compras": 8004, "ventas": 8005, "reportes": 8006, "pago": 8007}
 
 
 @app.api_route("/api/{servicio}", methods=["GET"])
