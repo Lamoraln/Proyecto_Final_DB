@@ -31,6 +31,7 @@ import Panel from '../../layouts/Panel.astro';
     import { consultar, montarDirectorio, mostrarErrorConsulta, dineroCOP, type Vista } from '../../lib/panel/api';
     import { permitePantalla, sesionActual, cuandoListo } from '../../lib/panel/sesion';
     import { clasificar } from '../../lib/panel/inventario';
+    import { nombreSede } from '../../lib/sedes';
 
     const fmt = new Intl.NumberFormat('es-CO');
     const VISTAS: Record<string, string> = {
@@ -80,7 +81,7 @@ import Panel from '../../layouts/Panel.astro';
         const resumen = sedes.map((s) => {
           const r = consolidar(porSede.get(s.id_sede) ?? []);
           r.ausente = ausentes.get(s.id_sede) ?? 0;
-          return { id: s.id_sede, nombre: s.nombre_sede, r };
+          return { id: s.id_sede, nombre: nombreSede(s.id_sede, s.nombre_sede), r };
         });
         const total = resumen.reduce((acc, { r }) => {
           for (const k of Object.keys(acc)) acc[k] += r[k];
@@ -118,7 +119,7 @@ import Panel from '../../layouts/Panel.astro';
           titulo: 'Todas las sedes',
           columnas: ['Sede', 'Productos activos', 'Unidades', 'Ventas confirmadas',
             'Pedidos pendientes', 'Compras abiertas', 'Traslados en tránsito'],
-          filas: reporte.map((r) => [r.nombre_sede, r.productos_activos, r.unidades_existencia,
+          filas: reporte.map((r) => [nombreSede(r.id_sede, r.nombre_sede), r.productos_activos, r.unidades_existencia,
             dineroCOP(r.total_ventas), r.pedidos_pendientes, r.compras_pendientes, r.transferencias_en_transito]),
         }], 'Alcance');
       } catch (e) {

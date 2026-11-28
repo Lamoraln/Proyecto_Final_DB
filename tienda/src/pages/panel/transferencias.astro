@@ -19,6 +19,7 @@ import Panel from '../../layouts/Panel.astro';
   <script>
     import { listarTransferencias, fecha, badgeEstado } from '../../lib/panel/operacion';
     import { cuandoListo } from '../../lib/panel/sesion';
+    import { nombreSede } from '../../lib/sedes';
 
     cuandoListo().then(async () => {
       const filEstado = document.getElementById('estado-tr') as HTMLSelectElement;
@@ -30,7 +31,7 @@ import Panel from '../../layouts/Panel.astro';
       let traslados: any[] = [];
       function poblarDestinos() {
         const sedes = [...new Set(traslados.map((t) => t.destino).filter((d) => d != null))].sort((a, b) => a - b);
-        sedes.forEach((d) => filDestino.add(new Option(`Sede ${d}`, String(d))));
+        sedes.forEach((d) => filDestino.add(new Option(nombreSede(d), String(d))));
       }
 
       function render() {

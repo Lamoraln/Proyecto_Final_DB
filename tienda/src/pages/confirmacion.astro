@@ -25,6 +25,7 @@ import Tienda from '../layouts/Tienda.astro';
 
   <script>
     import { dinero } from '../lib/api';
+    import { nombreSede } from '../lib/sedes';
 
     const crudo = sessionStorage.getItem('ultimo_pedido');
     const sinPedido = document.getElementById('sin-pedido')!;
@@ -43,7 +44,7 @@ import Tienda from '../layouts/Tienda.astro';
       pedido.pedidos.forEach((p: any) => {
         const productos = p.lineas.map((l: any) => `#${l.id_producto} ×${l.cantidad}`).join(', ');
         const fila = document.createElement('tr');
-        fila.innerHTML = `<td>${p.id_pedido}</td><td>Sede ${p.id_sede}</td>` +
+        fila.innerHTML = `<td>${p.id_pedido}</td><td>${nombreSede(p.id_sede)}</td>` +
           `<td>${productos}</td><td>${dinero(p.subtotal)}</td>`;
         cuerpo.appendChild(fila);
       });

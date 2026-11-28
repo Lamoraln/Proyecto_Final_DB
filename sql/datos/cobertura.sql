@@ -5,30 +5,29 @@ SET search_path TO catalogo;
 -- =========================================================================
 -- DATOS DE COBERTURA POR CIUDAD (sintéticos)
 -- =========================================================================
--- Sedes reales de la carga: 1 y 2 en Bogotá (VENTA), 3 en Cali (VENTA),
--- 4 en Medellín (DISTRIBUCION). La tienda asigna la sede principal de la
--- ciudad del cliente y usa las demás como respaldo en orden de prioridad.
--- El centro de distribución (sede 4) actúa como respaldo final en todas las
--- ciudades, ya que concentra existencias.
+-- Solo las sedes de VENTA atienden pedidos de la tienda: 1 y 2 en Bogotá,
+-- 3 en Cali. La sede 4 (Centro de Distribución, Medellín) NO despacha al
+-- cliente final; su inventario reabastece a las sedes de venta mediante
+-- transferencias durante el checkout. Por eso la cobertura no la incluye.
+--
+-- Las ciudades sin sede de venta propia (Medellín, Barranquilla) se atienden
+-- desde la sede de venta más cercana en orden de prioridad.
 
--- Idempotencia: limpiamos antes de insertar los casos de demostración.
 DELETE FROM cobertura_zona
  WHERE lower(ciudad) IN ('bogota', 'cali', 'medellin', 'barranquilla');
 
 INSERT INTO cobertura_zona (ciudad, zona, id_sede, prioridad, estado) VALUES
-    -- Bogotá: dos sedes locales y el centro de distribución como respaldo.
+    -- Bogotá: sus dos tiendas; si ambas quedan cortas, el CD reabastece.
     ('Bogota', NULL, 1, 1, 'ACTIVA'),
     ('Bogota', NULL, 2, 2, 'ACTIVA'),
-    ('Bogota', NULL, 4, 3, 'ACTIVA'),
-    -- Cali: sede local y respaldos en Bogotá y distribución.
+    -- Cali: su tienda; respaldo en Bogotá Norte.
     ('Cali', NULL, 3, 1, 'ACTIVA'),
-    ('Cali', NULL, 4, 2, 'ACTIVA'),
-    ('Cali', NULL, 1, 3, 'ACTIVA'),
-    -- Medellín: el centro de distribución atiende directo y Bogotá respalda.
-    ('Medellin', NULL, 4, 1, 'ACTIVA'),
-    ('Medellin', NULL, 1, 2, 'ACTIVA'),
-    -- Barranquilla: sin sede propia; se atiende desde distribución y Bogotá.
-    ('Barranquilla', NULL, 4, 1, 'ACTIVA'),
-    ('Barranquilla', NULL, 1, 2, 'ACTIVA');
+    ('Cali', NULL, 1, 2, 'ACTIVA'),
+    -- Medellín: sin tienda propia; la atiende Bogotá (y el CD reabastece).
+    ('Medellin', NULL, 1, 1, 'ACTIVA'),
+    ('Medellin', NULL, 2, 2, 'ACTIVA'),
+    -- Barranquilla: sin tienda propia; la atiende Bogotá.
+    ('Barranquilla', NULL, 1, 1, 'ACTIVA'),
+    ('Barranquilla', NULL, 2, 2, 'ACTIVA');
 
 COMMIT;

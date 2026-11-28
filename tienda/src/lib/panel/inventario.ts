@@ -1,6 +1,7 @@
 // Lógica de la pantalla de inventario por sede, portada del frontend anterior.
 import { consultar, indiceCatalogo } from './api';
 import { permiteSede, type Perfil } from './sesion';
+import { nombreSede } from '../sedes';
 
 export interface FilaInventario {
   id_sede?: number;
@@ -28,7 +29,7 @@ export async function cargarSedes(cuenta: Perfil | null): Promise<{ todas: Sede[
   const maestras = await indiceCatalogo<any>('sedes', 'id_sede');
   const ids = maestras.size ? [...maestras.keys()] : cuenta?.sedes ?? [1, 2, 3, 4];
   const todas = ids.sort((a, b) => a - b).map((id) => ({
-    id, nombre: maestras.get(id)?.nombre ?? `Sede #${id}`, tipo: maestras.get(id)?.tipo_sede,
+    id, nombre: nombreSede(id, maestras.get(id)?.nombre), tipo: maestras.get(id)?.tipo_sede,
   }));
   return { todas, permitidas: todas.filter((s) => permiteSede(cuenta, s.id)) };
 }

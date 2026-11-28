@@ -49,6 +49,8 @@ def escenario(monkeypatch):
                  "ultimos4": "1111", "motivo": None},
         "descontado": [],      # (sede, lineas) aplicados
         "compensado": [],      # (sede, lineas) revertidos
+        "reabastecido": [],    # (sede_destino, reabastos)
+        "reabasto_revertido": [],
         "descontar_falla_en": None,  # id_sede que lanza 409 al descontar
     }
 
@@ -72,9 +74,18 @@ def escenario(monkeypatch):
     def autorizar(clave, valor, tarjeta):
         return estado["pago"]
 
+    def reabastecer(id_sede_destino, reabastos):
+        estado["reabastecido"].append((id_sede_destino, reabastos))
+        return 555  # id_transferencia simulado
+
+    def revertir(id_sede_destino, reabastos, id_transf):
+        estado["reabasto_revertido"].append((id_sede_destino, reabastos, id_transf))
+
     monkeypatch.setattr(ventas, "_descontar", descontar)
     monkeypatch.setattr(ventas, "_compensar", compensar)
     monkeypatch.setattr(ventas, "_autorizar_pago", autorizar)
+    monkeypatch.setattr(ventas, "_reabastecer", reabastecer)
+    monkeypatch.setattr(ventas, "_revertir_reabasto", revertir)
 
     conexion = ConexionFalsa()
 
@@ -125,11 +136,48 @@ def test_checkout_pedido_dividido_entre_dos_sedes(cliente, escenario):
     assert por_sede == {1: 2, 2: 3}
 
 
-def test_checkout_sin_stock_total_responde_409_sin_descontar(cliente, escenario):
+def test_checkout_sin_stock_ni_en_cd_responde_409_sin_descontar(cliente, escenario):
+    # La sede tiene 1, el CD (sede 4) no tiene nada: no se puede cubrir.
     escenario["stock"] = {(1, 1): [{"id_almacen": 1, "existencia": 1}]}
     r = cliente.post("/api/ventas/checkout", json=cuerpo([{"id_producto": 1, "cantidad": 5}]))
     assert r.status_code == 409
-    assert escenario["descontado"] == []  # no se descontó nada
+    assert escenario["descontado"] == []       # no se descontó nada
+    assert escenario["reabastecido"] == []      # no se reabasteció nada
+
+
+def test_reabastecimiento_desde_cd_cuando_la_sede_no_alcanza(cliente, escenario):
+    # La sede 1 tiene 2; el CD (sede 4) tiene 10. El faltante (3) viene del CD.
+    escenario["stock"] = {
+        (1, 1): [{"id_almacen": 1, "existencia": 2}],
+        (4, 1): [{"id_almacen": 4, "existencia": 10}],
+    }
+    r = cliente.post("/api/ventas/checkout", json=cuerpo([{"id_producto": 1, "cantidad": 5}]))
+    assert r.status_code == 200
+    cuerpo_r = r.json()
+    assert cuerpo_r["estado"] == "CONFIRMADO"
+    assert cuerpo_r["reabastecimiento"] == 555
+    # Se reabasteció el faltante (3) a la sede principal (1).
+    assert escenario["reabastecido"] == [(1, [{"id_producto": 1, "cantidad": 3}])]
+    # El pedido queda todo en la sede 1 (lo propio + lo reabastecido), en una
+    # sola línea consolidada de 5 unidades.
+    pedidos = cuerpo_r["pedidos"]
+    assert len(pedidos) == 1 and pedidos[0]["id_sede"] == 1
+    assert pedidos[0]["lineas"] == [{"id_producto": 1, "cantidad": 5}]
+
+
+def test_reabasto_se_revierte_si_el_pago_se_rechaza(cliente, escenario):
+    escenario["stock"] = {
+        (1, 1): [{"id_almacen": 1, "existencia": 2}],
+        (4, 1): [{"id_almacen": 4, "existencia": 10}],
+    }
+    escenario["pago"] = {"estado": "RECHAZADO", "referencia": "SIM-9",
+                         "marca": "VISA", "ultimos4": "1111", "motivo": "rechazo"}
+    r = cliente.post("/api/ventas/checkout", json=cuerpo([{"id_producto": 1, "cantidad": 5}]))
+    assert r.status_code == 200
+    assert r.json()["estado"] == "RECHAZADO"
+    # Tanto el descuento como el reabastecimiento se revirtieron.
+    assert escenario["compensado"]
+    assert escenario["reabasto_revertido"] == [(1, [{"id_producto": 1, "cantidad": 3}], 555)]
 
 
 def test_pago_rechazado_compensa_el_stock(cliente, escenario):
