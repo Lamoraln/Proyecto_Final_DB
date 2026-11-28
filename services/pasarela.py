@@ -17,6 +17,9 @@ async def api(servicio: str, request: Request, recurso: str = ""):
     puerto = PUERTOS.get(servicio)
     if puerto is None or not re.fullmatch(r"[a-zA-Z0-9_/-]*", recurso):
         raise HTTPException(404, "Servicio desconocido.")
+    # Los endpoints servicio-a-servicio (/interno/...) no se exponen al público.
+    if recurso.split("/", 1)[0] == "interno":
+        raise HTTPException(404, "Servicio desconocido.")
     ruta = f"/api/{servicio}" + (f"/{recurso}" if recurso else "")
     # Pasamos el token y el tipo de contenido al servicio que recibe la solicitud.
     headers = {k: request.headers[k] for k in ("authorization", "content-type") if k in request.headers}
