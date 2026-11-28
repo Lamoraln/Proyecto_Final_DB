@@ -1,0 +1,17 @@
+# dependencias
+node_modules/
+
+# salida de build
+dist/
+.output/
+.vercel/
+
+# artefactos de Astro
+.astro/
+
+# entorno
+.env
+.env.production
+
+# logs
+npm-debug.log*

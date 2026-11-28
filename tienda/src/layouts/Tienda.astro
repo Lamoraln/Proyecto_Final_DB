@@ -1,0 +1,45 @@
+---
+// Layout base de la tienda: cabecera, contenedor y pie comunes.
+interface Props {
+  titulo: string;
+}
+const { titulo } = Astro.props;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo} · DistribuRed</title>
+    <link rel="stylesheet" href="/estilos.css" />
+  </head>
+  <body>
+    <header class="cabecera">
+      <a class="marca" href="/">DistribuRed</a>
+      <nav>
+        <a href="/">Catálogo</a>
+        <a href="/carrito" id="enlace-carrito">Carrito <span id="contador-carrito">0</span></a>
+      </nav>
+    </header>
+    <main class="contenedor">
+      <slot />
+    </main>
+    <footer class="pie">
+      <small>DistribuRed · Tienda de demostración. Pagos simulados.</small>
+    </footer>
+    <script>
+      // Mantiene el contador del carrito sincronizado con localStorage.
+      function pintarContador() {
+        try {
+          const carrito = JSON.parse(localStorage.getItem('carrito') ?? '[]');
+          const total = carrito.reduce((s: number, i: any) => s + i.cantidad, 0);
+          const nodo = document.getElementById('contador-carrito');
+          if (nodo) nodo.textContent = String(total);
+        } catch {}
+      }
+      pintarContador();
+      window.addEventListener('storage', pintarContador);
+      document.addEventListener('carrito:cambio', pintarContador);
+    </script>
+  </body>
+</html>

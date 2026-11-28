@@ -1,0 +1,83 @@
+---
+import Tienda from '../layouts/Tienda.astro';
+import { api, dinero, type Producto, type Categoria } from '../lib/api';
+
+// Catálogo de la página de inicio, prerenderizado con los datos de la pasarela.
+// El filtro por categoría ocurre en el navegador sobre las tarjetas ya
+// renderizadas, para no depender de renderizado en servidor en el catálogo.
+let productos: Producto[] = [];
+let categorias: Categoria[] = [];
+let error: string | null = null;
+try {
+  [productos, categorias] = await Promise.all([
+    api.productos(),
+    api.categorias(),
+  ]);
+} catch (e) {
+  error = e instanceof Error ? e.message : 'No se pudo cargar el catálogo.';
+}
+---
+<Tienda titulo="Catálogo">
+  <h1>Catálogo</h1>
+
+  {error && <div class="aviso mal">No se pudo cargar el catálogo: {error}</div>}
+
+  <nav class="categorias">
+    <a href="#" class="activa" data-categoria="todas">Todas</a>
+    {categorias.map((c) => (
+      <a href="#" data-categoria={c.id_categoria}>{c.nombre} ({c.disponibles})</a>
+    ))}
+  </nav>
+
+  <section class="rejilla">
+    {productos.map((p) => (
+      <article class="tarjeta" data-categoria={p.id_categoria}>
+        <span class="nombre">{p.nombre}</span>
+        <span class="marca">{p.marca ?? p.categoria ?? ''}</span>
+        <span class="precio">{dinero(p.precio_lista)}</span>
+        <button
+          class="boton agregar"
+          data-id={p.id_producto}
+          data-nombre={p.nombre}
+          data-precio={p.precio_lista}
+        >Agregar al carrito</button>
+      </article>
+    ))}
+  </section>
+
+  {!error && productos.length === 0 && <p>No hay productos disponibles.</p>}
+
+  <script>
+    // Filtro por categoría en el cliente: muestra/oculta las tarjetas.
+    const enlaces = document.querySelectorAll<HTMLAnchorElement>('.categorias a');
+    const tarjetas = document.querySelectorAll<HTMLElement>('.tarjeta');
+    enlaces.forEach((enlace) => {
+      enlace.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        const cat = enlace.dataset.categoria;
+        enlaces.forEach((e) => e.classList.remove('activa'));
+        enlace.classList.add('activa');
+        tarjetas.forEach((t) => {
+          t.style.display = cat === 'todas' || t.dataset.categoria === cat ? '' : 'none';
+        });
+      });
+    });
+
+    // Agregar al carrito: guarda en localStorage y avisa al contador.
+    document.querySelectorAll<HTMLButtonElement>('.agregar').forEach((boton) => {
+      boton.addEventListener('click', () => {
+        const id = Number(boton.dataset.id);
+        const nombre = boton.dataset.nombre!;
+        const precio = Number(boton.dataset.precio);
+        const carrito = JSON.parse(localStorage.getItem('carrito') ?? '[]');
+        const existente = carrito.find((i: any) => i.id_producto === id);
+        if (existente) existente.cantidad += 1;
+        else carrito.push({ id_producto: id, nombre, precio, cantidad: 1 });
+        localStorage.setItem('carrito', JSON.stringify(carrito));
+        document.dispatchEvent(new CustomEvent('carrito:cambio'));
+        boton.textContent = 'Agregado ✓';
+        setTimeout(() => (boton.textContent = 'Agregar al carrito'), 900);
+      });
+    });
+  </script>
+</Tienda>
