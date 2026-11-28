@@ -13,7 +13,9 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ed25519
 
 RAIZ = Path(__file__).resolve().parents[1]
-for ruta in (RAIZ / "services", RAIZ / "services" / "identidad-service"):
+for ruta in (RAIZ / "services",
+             RAIZ / "services" / "identidad-service",
+             RAIZ / "services" / "catalogo-service"):
     sys.path.insert(0, str(ruta))
 
 EMISOR = "distribured-identidad"
