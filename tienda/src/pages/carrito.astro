@@ -1,0 +1,65 @@
+---
+import Tienda from '../layouts/Tienda.astro';
+import { api } from '../lib/api';
+
+// Página de carrito y checkout. El carrito vive en el navegador (localStorage).
+// Las ciudades con cobertura se cargan desde la pasarela para el formulario.
+let ciudades: { ciudad: string }[] = [];
+try {
+  ciudades = await api.ciudades();
+} catch {
+  ciudades = [];
+}
+---
+<Tienda titulo="Carrito y pago">
+  <h1>Tu carrito</h1>
+
+  <div id="vacio" class="aviso" hidden>El carrito está vacío. <a href="/">Volver al catálogo</a>.</div>
+
+  <table id="tabla" hidden>
+    <thead>
+      <tr><th>Producto</th><th>Precio</th><th>Cantidad</th><th>Subtotal</th><th></th></tr>
+    </thead>
+    <tbody id="lineas"></tbody>
+    <tfoot>
+      <tr><th colspan="3">Total</th><th id="total">—</th><th></th></tr>
+    </tfoot>
+  </table>
+
+  <section id="formulario" hidden>
+    <h2>Datos de entrega</h2>
+    <div class="fila">
+      <div class="campo"><label>Nombre completo</label><input id="nombre" value="" /></div>
+      <div class="campo"><label>Documento (CC)</label><input id="documento" value="" /></div>
+    </div>
+    <div class="fila">
+      <div class="campo"><label>Correo</label><input id="correo" type="email" /></div>
+      <div class="campo"><label>Ciudad</label>
+        <select id="ciudad">
+          {ciudades.map((c) => <option>{c.ciudad}</option>)}
+        </select>
+      </div>
+    </div>
+    <div class="campo"><label>Dirección</label><input id="direccion" /></div>
+
+    <h2>Pago</h2>
+    <p class="aviso ok">Pasarela de pago simulada. No ingreses datos reales de tarjeta.</p>
+    <div class="campo"><label>Número de tarjeta</label><input id="numero" value="4111 1111 1111 1111" /></div>
+    <div class="fila">
+      <div class="campo"><label>Nombre en la tarjeta</label><input id="tnombre" /></div>
+      <div class="campo"><label>CVV</label><input id="cvv" value="123" /></div>
+    </div>
+    <div class="fila">
+      <div class="campo"><label>Mes (MM)</label><input id="mes" value="12" /></div>
+      <div class="campo"><label>Año (AAAA)</label><input id="anio" value="2099" /></div>
+    </div>
+
+    <div id="mensaje"></div>
+    <p><button id="pagar" class="boton">Pagar</button></p>
+  </section>
+
+  <script>
+    import { pagar } from '../lib/checkout';
+    pagar();
+  </script>
+</Tienda>

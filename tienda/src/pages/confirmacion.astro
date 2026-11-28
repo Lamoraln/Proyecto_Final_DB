@@ -1,0 +1,52 @@
+---
+import Tienda from '../layouts/Tienda.astro';
+// Confirmación del pedido. Muestra el resultado del checkout que el navegador
+// guardó en sessionStorage tras un pago aprobado, incluidas las sedes de
+// despacho cuando el pedido se dividió entre varias.
+---
+<Tienda titulo="Confirmación">
+  <h1>Confirmación de compra</h1>
+
+  <div id="sin-pedido" class="aviso mal" hidden>
+    No encontramos un pedido reciente. <a href="/">Volver al catálogo</a>.
+  </div>
+
+  <div id="detalle" hidden>
+    <div class="aviso ok" id="resumen"></div>
+
+    <h2>Despacho por sede</h2>
+    <table>
+      <thead><tr><th>Pedido</th><th>Sede</th><th>Productos</th><th>Subtotal</th></tr></thead>
+      <tbody id="pedidos"></tbody>
+    </table>
+
+    <p><a class="boton" href="/">Seguir comprando</a></p>
+  </div>
+
+  <script>
+    import { dinero } from '../lib/api';
+
+    const crudo = sessionStorage.getItem('ultimo_pedido');
+    const sinPedido = document.getElementById('sin-pedido')!;
+    const detalle = document.getElementById('detalle')!;
+
+    if (!crudo) {
+      sinPedido.hidden = false;
+    } else {
+      const pedido = JSON.parse(crudo);
+      detalle.hidden = false;
+      document.getElementById('resumen')!.innerHTML =
+        `Pago aprobado · ${pedido.marca} ****${pedido.ultimos4} · ` +
+        `Total ${dinero(pedido.total)} · Referencia ${pedido.referencia_pago}`;
+
+      const cuerpo = document.getElementById('pedidos')!;
+      pedido.pedidos.forEach((p: any) => {
+        const productos = p.lineas.map((l: any) => `#${l.id_producto} ×${l.cantidad}`).join(', ');
+        const fila = document.createElement('tr');
+        fila.innerHTML = `<td>${p.id_pedido}</td><td>Sede ${p.id_sede}</td>` +
+          `<td>${productos}</td><td>${dinero(p.subtotal)}</td>`;
+        cuerpo.appendChild(fila);
+      });
+    }
+  </script>
+</Tienda>
