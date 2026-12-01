@@ -363,3 +363,16 @@ tfoot th { color: var(--texto); font-size: .95rem; }
   display: block; padding: .5rem 0; color: #555; font-size: 1rem; transition: color .12s ease;
 }
 .enlaces-rapidos li a:hover { color: #000; text-decoration: none; }
+
+/* "Todos los productos" dentro del bloque: franja de ancho completo, con el
+   mismo borde y radio que las tarjetas, en lugar de una tarjeta suelta. */
+.producto-layout .todos-productos {
+  grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between;
+  min-height: 0; padding: .95rem 1.25rem; margin: 0; width: 100%;
+  background: #f7f7f7; border: 1px solid var(--linea); border-radius: var(--radio);
+  font: inherit; text-align: left; color: var(--texto); cursor: pointer;
+  box-shadow: none; transform: none;
+}
+.producto-layout .todos-productos:hover { background: #efefef; box-shadow: none; transform: none; color: var(--texto); }
+.producto-layout .todos-productos strong { font-size: 1rem; font-weight: 600; }
+.producto-layout .todos-productos span { color: var(--gris); font-size: .88rem; white-space: nowrap; }
