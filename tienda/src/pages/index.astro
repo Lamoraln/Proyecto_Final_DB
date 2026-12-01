@@ -14,22 +14,20 @@ try {
   error = e instanceof Error ? e.message : 'No se pudo cargar el catálogo.';
 }
 
-// Colores de las tarjetas de categoría, rotando la paleta del tema.
-const COLORES = ['var(--rosa)', 'var(--verde)', 'var(--morado)', 'var(--azul)'];
 const beneficios = [
-  'Envío gratis',
-  'Cambios y devoluciones',
-  'Pago seguro simulado',
-  'Retiro en tiendas',
+  { titulo: 'Envío gratis', detalle: 'En pedidos de la tienda en línea' },
+  { titulo: 'Cambios y devoluciones', detalle: 'Según la política de cada compra' },
+  { titulo: 'Pago seguro', detalle: 'Pasarela de pago simulada' },
+  { titulo: 'Retiro en sede', detalle: 'Bogotá y Cali' },
 ];
 ---
 <Tienda titulo="Catálogo" conMenu>
   <section class="banner" aria-label="Destacados">
-    <div class="banner-texto">
-      <p class="etiqueta">Semana DistribuRed</p>
+    <div>
+      <span class="etiqueta">Tienda en línea</span>
       <h1>Tecnología para tu casa y tu oficina</h1>
-      <p>Compra en línea con inventario de nuestras tiendas en Bogotá y Cali, y reabastecimiento desde nuestro centro de distribución.</p>
-      <a class="boton" href="#catalogo">Ver productos</a>
+      <p>Compra con inventario de nuestras sedes en Bogotá y Cali. Si una sede no tiene existencias, la reabastecemos desde el centro de distribución.</p>
+      <a class="boton" href="#productos">Ver productos</a>
     </div>
     <div class="banner-lateral">
       <p class="grande">{productos.length}</p>
@@ -38,28 +36,30 @@ const beneficios = [
   </section>
 
   <ul class="beneficios" aria-label="Beneficios">
-    {beneficios.map((b) => <li class="pildora">{b}</li>)}
+    {beneficios.map((b) => (
+      <li class="pildora"><strong>{b.titulo}</strong><br />{b.detalle}</li>
+    ))}
   </ul>
 
   {error && <div class="aviso mal">No se pudo cargar el catálogo: {error}</div>}
 
   <section class="mosaico" aria-label="Categorías">
-    {categorias.map((c, i) => (
-      <a class="cat" href="#catalogo" data-categoria={c.id_categoria} style={`background:${COLORES[i % COLORES.length]}`}>
+    {categorias.map((c) => (
+      <a class="cat" href="#productos" data-categoria={c.id_categoria}>
         {imagenCategoria(c.nombre) && (
           <img class="cat-imagen" src={imagenCategoria(c.nombre)!} alt="" loading="lazy" onerror="this.remove()" />
         )}
         <span class="cat-nombre">{c.nombre}</span>
-        <span class="cat-cuenta">{c.disponibles} productos</span>
       </a>
     ))}
   </section>
 
-  <section id="catalogo" class="catalogo">
-    <div class="encabezado-catalogo">
-      <h2>Todos los productos</h2>
+  <section id="productos" class="seccion">
+    <div class="encabezado-seccion">
+      <h2>Productos</h2>
       <span id="conteo-productos">{productos.length} productos</span>
     </div>
+    <div class="pestanas" id="pestanas" role="tablist" aria-label="Filtrar por categoría"></div>
     <section class="rejilla">
       {productos.map((p) => (
         <article class="tarjeta" data-categoria={p.id_categoria} data-texto={`${p.nombre} ${p.marca ?? ''} ${p.categoria ?? ''}`.toLowerCase()}>
@@ -85,10 +85,17 @@ const beneficios = [
     const tarjetas = Array.from(document.querySelectorAll<HTMLElement>('.tarjeta'));
     const conteo = document.getElementById('conteo-productos')!;
     const buscar = document.getElementById('buscar-producto') as HTMLInputElement;
+    const pestanas = document.getElementById('pestanas')!;
     const menu = document.getElementById('menu-categorias');
-    const categorias = Array.from(document.querySelectorAll<HTMLAnchorElement>('.cat'));
+    const mosaico = Array.from(document.querySelectorAll<HTMLAnchorElement>('.cat'));
 
-    let categoriaActiva: string = 'todas';
+    // Categorías únicas tomadas del mosaico (id y nombre).
+    const categorias = mosaico.map((c) => ({
+      id: c.dataset.categoria ?? '',
+      nombre: c.querySelector('.cat-nombre')?.textContent ?? '',
+    }));
+
+    let categoriaActiva = 'todas';
 
     function filtrar() {
       const termino = buscar.value.trim().toLowerCase();
@@ -101,37 +108,54 @@ const beneficios = [
         if (mostrar) visibles++;
       }
       conteo.textContent = `${visibles} productos`;
+      marcar();
     }
 
-    function marcarMenu() {
+    // Marca la pestaña y el enlace del menú activos.
+    function marcar() {
+      pestanas.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
+        const activa = b.dataset.categoria === categoriaActiva;
+        b.classList.toggle('activa', activa);
+        b.setAttribute('aria-selected', String(activa));
+      });
       menu?.querySelectorAll<HTMLAnchorElement>('a').forEach((a) =>
         a.classList.toggle('activa', a.dataset.categoria === categoriaActiva));
     }
 
-    // Menú superior con las mismas categorías que el mosaico.
-    if (menu) {
-      const opciones = [{ id: 'todas', nombre: 'Todas' }, ...categorias.map((c) => ({
-        id: c.dataset.categoria ?? 'todas', nombre: c.querySelector('.cat-nombre')?.textContent ?? '',
-      }))];
-      for (const o of opciones) {
-        const a = document.createElement('a');
-        a.href = '#catalogo';
-        a.textContent = o.nombre;
-        a.dataset.categoria = o.id;
-        a.addEventListener('click', () => { categoriaActiva = o.id; filtrar(); marcarMenu(); });
-        menu.appendChild(a);
-      }
-      marcarMenu();
+    function elegir(id: string) {
+      categoriaActiva = id;
+      filtrar();
     }
 
-    // Mosaico de categorías.
-    categorias.forEach((c) => c.addEventListener('click', () => {
-      categoriaActiva = c.dataset.categoria ?? 'todas';
-      filtrar(); marcarMenu();
-    }));
+    // Pestañas de categoría sobre la cuadrícula.
+    for (const c of [{ id: 'todas', nombre: 'Todas' }, ...categorias]) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.role = 'tab';
+      b.textContent = c.nombre;
+      b.dataset.categoria = c.id;
+      b.addEventListener('click', () => elegir(c.id));
+      pestanas.appendChild(b);
+    }
+
+    // Menú superior con las mismas categorías.
+    if (menu) {
+      for (const c of [{ id: 'todas', nombre: 'Todas' }, ...categorias]) {
+        const a = document.createElement('a');
+        a.href = '#productos';
+        a.textContent = c.nombre;
+        a.dataset.categoria = c.id;
+        a.addEventListener('click', () => elegir(c.id));
+        menu.appendChild(a);
+      }
+    }
+
+    // Íconos de categoría del mosaico.
+    mosaico.forEach((c) => c.addEventListener('click', () => elegir(c.dataset.categoria ?? 'todas')));
 
     buscar.addEventListener('input', filtrar);
     document.getElementById('buscador')?.addEventListener('submit', (e) => e.preventDefault());
+    marcar();
 
     // Agregar al carrito: localStorage y aviso al contador.
     document.querySelectorAll<HTMLButtonElement>('.agregar').forEach((boton) => {

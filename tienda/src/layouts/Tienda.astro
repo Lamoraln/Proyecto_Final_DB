@@ -47,8 +47,26 @@ const { titulo, conMenu = false } = Astro.props;
       <slot />
     </main>
 
-    <footer class="pie">
-      <small>DistribuRed · Tienda de demostración. Pagos simulados, ningún cobro real.</small>
+    <footer class="pie-tienda">
+      <div class="pie-columnas">
+        <div>
+          <h3>Compra en línea</h3>
+          <ul><li>Catálogo</li><li>Carrito</li><li>Seguimiento de pedidos</li></ul>
+        </div>
+        <div>
+          <h3>Ayuda</h3>
+          <ul><li>Cambios y devoluciones</li><li>Medios de pago</li><li>Preguntas frecuentes</li></ul>
+        </div>
+        <div>
+          <h3>DistribuRed</h3>
+          <ul><li>Sedes de venta</li><li>Centro de distribución</li><li>Trabaja con nosotros</li></ul>
+        </div>
+        <div>
+          <h3>Contacto</h3>
+          <ul><li>Atención al cliente</li><li>Correo: tienda@distribured.demo</li></ul>
+        </div>
+      </div>
+      <p class="pie-legal">© DistribuRed · Tienda de demostración. Los pagos son simulados y no se realiza ningún cobro real.</p>
     </footer>
 
     <script>
