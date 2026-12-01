@@ -31,7 +31,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; margin: 0; }
 
 /* El color naranja se reserva para estados hover de navegaciÃ³n. */
 /* ---------- Cabecera ---------- */
-.cabecera-tienda { background: var(--blanco); border-bottom: 1px solid var(--linea); }
+.cabecera-tienda { position: relative; z-index: 60; background: var(--blanco); border-bottom: 1px solid var(--linea); }
 .fila-superior {
   display: flex; align-items: center; gap: 1.5rem; padding: .9rem 1.5rem;
   max-width: 1200px; margin: 0 auto; flex-wrap: nowrap;
@@ -317,7 +317,7 @@ tfoot th { color: var(--texto); font-size: .95rem; }
 .icono-cabecera:hover { background: #f2f2f2; color: #ff6900; }
 .icono-cabecera svg { display: block; }
 
-/* ---------- Controles del slideshow: solo íconos grises, sin círculos ---------- */
+/* ---------- Controles del slideshow: solo ï¿½conos grises, sin cï¿½rculos ---------- */
 .slide-controles button.slide-arrow {
   background: transparent; color: #8a8a8a; width: auto; height: auto; padding: 4px;
   border-radius: 0; box-shadow: none;
@@ -328,10 +328,11 @@ tfoot th { color: var(--texto); font-size: .95rem; }
 .slide-progreso .barra { background: rgba(0,0,0,.25); }
 .slide-progreso .barra.activa { background: #8a8a8a; }
 
-/* ---------- Panel de búsqueda deslizable ---------- */
+/* ---------- Panel de bï¿½squeda deslizable ---------- */
 .panel-busqueda {
-  background: #fff; border-top: 1px solid var(--linea); overflow: hidden;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 60;
+  background: #fff; overflow: hidden;
+  box-shadow: 0 18px 28px -12px rgba(0, 0, 0, .28), 0 6px 12px -6px rgba(0, 0, 0, .12);
 }
 .panel-busqueda[hidden] { display: none; }
 .panel-interior {
