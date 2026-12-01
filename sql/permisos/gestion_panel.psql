@@ -1,0 +1,42 @@
+-- Ejecutar con el propietario del esquema, una vez por cuenta de API.
+-- psql -v ON_ERROR_STOP=1 -v cuenta=cuenta_api -v servicio=ventas -f sql/permisos/gestion_panel.psql
+BEGIN;
+WITH permisos(servicio, objeto, seleccion, alta, edicion, baja) AS (
+  VALUES
+    ('catalogo', 'sedes', 'id_sede,codigo_sede,nombre,ciudad,departamento,direccion,telefono,tipo_sede,estado', 'id_sede,codigo_sede,nombre,ciudad,departamento,direccion,telefono,tipo_sede,estado', 'codigo_sede,nombre,ciudad,departamento,direccion,telefono,tipo_sede,estado', false),
+    ('catalogo', 'almacenes', 'id_almacen,id_sede,codigo_almacen,nombre,tipo_almacen,capacidad,estado', 'id_sede,codigo_almacen,nombre,tipo_almacen,capacidad,estado', 'codigo_almacen,nombre,tipo_almacen,capacidad,estado', false),
+    ('catalogo', 'categorias', 'id_categoria,id_categoria_padre,nombre,descripcion,estado', 'id_categoria_padre,nombre,descripcion,estado', 'id_categoria_padre,nombre,descripcion,estado', false),
+    ('catalogo', 'productos', 'id_producto,sku,nombre,descripcion,id_categoria,unidad_medida,precio_lista,marca,estado', 'sku,nombre,descripcion,id_categoria,unidad_medida,precio_lista,marca,estado', 'sku,nombre,descripcion,id_categoria,unidad_medida,precio_lista,marca,estado', false),
+    ('catalogo', 'proveedores', 'id_proveedor,identificacion,tipo_identificacion,razon_social,ciudad,direccion,correo,telefono,estado', 'identificacion,tipo_identificacion,razon_social,ciudad,direccion,correo,telefono,estado', 'identificacion,tipo_identificacion,razon_social,ciudad,direccion,correo,telefono,estado', false),
+    ('catalogo', 'clientes', 'id_cliente,tipo_documento,num_documento,nombre_completo,correo,telefono,direccion,ciudad,tipo_cliente,estado', 'tipo_documento,num_documento,nombre_completo,correo,telefono,direccion,ciudad,tipo_cliente,estado', 'tipo_documento,num_documento,nombre_completo,correo,telefono,direccion,ciudad,tipo_cliente,estado', false),
+    ('catalogo', 'producto_proveedor', 'id_producto,id_proveedor,costo_referencia,plazo_entrega_dias,proveedor_preferido', 'id_producto,id_proveedor,costo_referencia,plazo_entrega_dias,proveedor_preferido', 'costo_referencia,plazo_entrega_dias,proveedor_preferido', true),
+    ('inventarios', 'inventarios', 'id_sede,id_almacen,id_producto,existencia_actual,stock_minimo', 'id_sede,id_almacen,id_producto,existencia_actual,stock_minimo,fecha_actualizacion', 'existencia_actual,stock_minimo,fecha_actualizacion', true),
+    ('inventarios', 'transferencias', 'id_transferencia,id_almacen_origen,id_almacen_destino,fecha_solicitud,fecha_despacho,fecha_recepcion,estado,observaciones', 'id_almacen_origen,id_almacen_destino,fecha_solicitud,fecha_despacho,fecha_recepcion,estado,observaciones', 'fecha_despacho,fecha_recepcion,estado,observaciones', true),
+    ('inventarios', 'detalle_transferencia', 'id_transferencia,id_producto,cantidad_enviada,cantidad_recibida', 'id_transferencia,id_producto,cantidad_enviada,cantidad_recibida', 'cantidad_enviada,cantidad_recibida', true),
+    ('compras', 'ordenes_compra', 'id_orden_compra,id_proveedor,id_almacen_destino,id_empleado,fecha_orden,fecha_estimada,estado,observaciones', 'id_proveedor,id_almacen_destino,id_empleado,fecha_orden,fecha_estimada,estado,observaciones', 'fecha_estimada,estado,observaciones', true),
+    ('compras', 'detalle_orden_compra', 'id_orden_compra,id_producto,cantidad_solicitada,costo_unitario', 'id_orden_compra,id_producto,cantidad_solicitada,costo_unitario', 'cantidad_solicitada,costo_unitario', true),
+    ('compras', 'recepciones_compra', 'id_recepcion,id_orden_compra,fecha_recepcion,estado,observaciones', 'id_orden_compra,fecha_recepcion,estado,observaciones', 'fecha_recepcion,estado,observaciones', true),
+    ('compras', 'detalle_recepcion', 'id_recepcion,id_producto,cantidad_recibida', 'id_recepcion,id_producto,cantidad_recibida', 'cantidad_recibida', true),
+    ('ventas', 'pedidos_venta', 'id_sede,id_pedido,id_almacen,id_cliente,id_empleado,fecha_pedido,estado,observaciones,canal,total_registrado', 'id_sede,id_pedido,id_almacen,id_cliente,id_empleado,fecha_pedido,estado,observaciones,total_registrado', 'estado,observaciones,total_registrado', true),
+    ('ventas', 'detalle_pedido', 'id_sede,id_pedido,id_producto,cantidad,precio_unitario', 'id_sede,id_pedido,id_producto,cantidad,precio_unitario', 'cantidad,precio_unitario', true),
+    ('ventas', 'pagos', 'id_pago,id_sede,id_pedido,referencia_pago,fecha_pago,valor,medio_pago,estado', 'id_sede,id_pedido,referencia_pago,fecha_pago,valor,medio_pago,estado', 'estado', true),
+    ('ventas', 'devoluciones', 'id_devolucion,id_sede,id_pedido,fecha_solicitud,motivo,estado', 'id_sede,id_pedido,fecha_solicitud,motivo,estado', 'motivo,estado', true),
+    ('ventas', 'detalle_devolucion', 'id_devolucion,id_producto,id_sede,id_pedido,cantidad,condicion_producto', 'id_devolucion,id_producto,id_sede,id_pedido,cantidad,condicion_producto', 'cantidad,condicion_producto', true),
+    ('identidad', 'empleados', 'id_empleado,id_sede,tipo_documento,num_documento,nombre_completo,cargo,correo,telefono,fecha_contratacion,estado', 'id_sede,tipo_documento,num_documento,nombre_completo,cargo,correo,telefono,fecha_contratacion,estado', 'nombre_completo,cargo,correo,telefono,estado', false),
+    ('identidad', 'usuarios', 'id_usuario,id_empleado,nombre_usuario,rol,estado', 'id_empleado,nombre_usuario,rol,estado,password_hash', 'rol,estado,password_hash', false)
+), esquema AS (
+  SELECT DISTINCT servicio FROM permisos WHERE servicio = :'servicio'
+)
+SELECT instruccion FROM (
+  SELECT 0 AS orden, format('GRANT USAGE ON SCHEMA %I TO %I', servicio, :'cuenta') AS instruccion FROM esquema
+  UNION ALL
+  SELECT 1, format('GRANT SELECT (%s), INSERT (%s), UPDATE (%s) ON %I.%I TO %I',
+                   seleccion, alta, edicion, servicio, objeto, :'cuenta')
+    FROM permisos WHERE servicio = :'servicio'
+  UNION ALL
+  SELECT 2, format('GRANT DELETE ON %I.%I TO %I', servicio, objeto, :'cuenta')
+    FROM permisos WHERE servicio = :'servicio' AND baja
+  UNION ALL
+  SELECT 3, format('GRANT USAGE ON ALL SEQUENCES IN SCHEMA %I TO %I', servicio, :'cuenta') FROM esquema
+) AS instrucciones ORDER BY orden \gexec
+COMMIT;

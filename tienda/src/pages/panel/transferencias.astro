@@ -17,6 +17,7 @@ import Panel from '../../layouts/Panel.astro';
   </section>
 
   <script>
+    import { escaparHtml } from '../../lib/panel/api';
     import { listarTransferencias, fecha, badgeEstado } from '../../lib/panel/operacion';
     import { cuandoListo } from '../../lib/panel/sesion';
     import { nombreSede } from '../../lib/sedes';
@@ -47,11 +48,11 @@ import Panel from '../../layouts/Panel.astro';
             const env = (p.enviada ?? p.cantidad_enviada);
             const diferencia = dif == null ? '—' : String((dif) - env);
             if (dif != null && dif !== env) conDiferencia = true;
-            return `<tr><th scope="row">${p.nombre}<small>${p.sku}</small></th>` +
+            return `<tr><th scope="row">${escaparHtml(p.nombre)}<small>${escaparHtml(p.sku)}</small></th>` +
               `<td class="number">${env}</td><td class="number">${dif ?? '—'}</td><td class="number">${diferencia}</td></tr>`;
           }).join('');
           return `<details class="traslado"><summary>
-            <span><strong>${t.codigo}</strong><small>${t.origen} → ${t.almacenDestino}</small></span>
+            <span><strong>${t.codigo}</strong><small>${escaparHtml(t.origen)} → ${escaparHtml(t.almacenDestino)}</small></span>
             <span>${badgeEstado(t.estado)}${conDiferencia ? ' <span class="badge bajo">Con diferencia</span>' : ''}
               <small>Despacho ${fecha(t.despacho)} · Recepción ${fecha(t.recepcion)}</small></span></summary>
             <div class="table-wrap"><table><thead><tr><th>Producto</th><th class="number">Enviada</th>

@@ -100,3 +100,49 @@ datos probados. Compras devolvió 503 para un responsable cuyo alcance requería
 confirmar almacenes. Al detener Identidad, Inventarios siguió aceptando un
 token válido ya emitido. La comprobación de la aplicación se realizó con
 datos sintéticos y cuentas locales de prueba.
+
+## Habilitar la gestión del panel
+
+Aplica `sql/permisos/gestion_panel.psql` como propietario de cada esquema, en
+Catálogo, Inventarios, Compras, Ventas e Identidad. Usa el valor real de
+`DB_USER` como `cuenta` y conserva las concesiones de
+`cuentas_aplicacion.psql`. Por ejemplo, para Compras:
+
+```powershell
+psql -h HOST_COMPRAS -U PROPIETARIO -d db_compras -v ON_ERROR_STOP=1 -v cuenta=compras_api -v servicio=compras -f sql/permisos/gestion_panel.psql
+```
+
+Repite con `catalogo`, `inventarios`, `ventas` e `identidad` y sus
+respectivas conexiones. Ventas debe tener aplicada la migración
+`sql/migraciones/entrega_pedidos.sql`. Vuelve a iniciar sesión con los usuarios
+de Ventas y Compras para que el registro de cabeceras use su ID de empleado.
+
+La sección **Gestionar registros** aparece en los módulos operativos
+correspondientes al perfil. Los permisos efectivos del panel son:
+
+| Rol | Esquema y alcance | SELECT | INSERT | UPDATE | DELETE |
+|---|---|---|---|---|---|
+| Administrador | Catálogo, Inventarios, Compras, Ventas e Identidad | Sí | Sí | Sí | Registros habilitados en el panel, sujetos a integridad |
+| Gerencia | Reportes e Inventarios | Sí | — | — | — |
+| Responsable de Inventario | Existencias de su sede y transferencias desde sus almacenes | Sí | Sí | Sí | — |
+| Responsable de Compras | Órdenes, recepciones y detalles de los almacenes de su sede | Sí | Sí | Sí | — |
+| Vendedor | Pedidos internos, líneas y pagos de su sede | Sí | Sí | Sí | — |
+| Auditor | Vistas autorizadas de Reportes | Sí | — | — | — |
+
+Los listados específicos y las vistas se consultan con los permisos ya
+definidos. Los administradores gestionan cuentas de la aplicación desde
+Identidad. El aprovisionamiento de roles y esquemas PostgreSQL se realiza con
+los scripts SQL de la entrega. Los maestros compartidos se pueden inactivar
+para conservar las referencias de otras bases. Las cuentas se desactivan
+para conservar la auditoría.
+
+Para registrar una venta interna, crea un pedido pendiente, agrega sus
+líneas y luego registra pagos. El total se recalcula al guardar líneas.
+El panel permite registrar órdenes, recepciones y transferencias con sus
+detalles. Los registros de recepción y transferencia documentan el
+movimiento y el ajuste de existencias se registra en Inventario.
+
+Como verificación, edita el mínimo de una existencia como responsable de
+su sede y elimina una asociación producto-proveedor de prueba como
+administrador. Repite el primer cambio sobre otra sede y el segundo como
+responsable de Compras. La API debe devolver `403` en ambos intentos.

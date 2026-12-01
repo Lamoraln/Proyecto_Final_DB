@@ -17,6 +17,7 @@ import Panel from '../../layouts/Panel.astro';
   </section>
 
   <script>
+    import { escaparHtml } from '../../lib/panel/api';
     import { listarOrdenesCompra, fecha, badgeEstado } from '../../lib/panel/operacion';
     import { cargarSedes } from '../../lib/panel/inventario';
     import { cuandoListo } from '../../lib/panel/sesion';
@@ -53,11 +54,11 @@ import Panel from '../../layouts/Panel.astro';
             const solicitada = l.cantidad_solicitada ?? l.cantidad ?? 0;
             const rec = recibida.get(l.sku) ?? 0;
             const pendiente = o.estado === 'CANCELADA' ? 'No aplica' : String(solicitada - rec);
-            return `<tr><th scope="row">${l.producto}<small>${l.sku}</small></th>` +
+            return `<tr><th scope="row">${escaparHtml(l.producto)}<small>${escaparHtml(l.sku)}</small></th>` +
               `<td class="number">${solicitada}</td><td class="number">${rec}</td><td class="number">${pendiente}</td></tr>`;
           }).join('');
           return `<details class="traslado"><summary>
-            <span><strong>${o.codigo} · ${o.proveedor}</strong><small>${o.almacen} · estimada ${fecha(o.fechaEstimada)}</small></span>
+            <span><strong>${o.codigo} · ${escaparHtml(o.proveedor)}</strong><small>${escaparHtml(o.almacen)} · estimada ${fecha(o.fechaEstimada)}</small></span>
             ${badgeEstado(o.estado)}</summary>
             <div class="table-wrap"><table><thead><tr><th>Producto</th><th class="number">Solicitada</th>
               <th class="number">Recibida</th><th class="number">Pendiente</th></tr></thead><tbody>${filas}</tbody></table></div></details>`;

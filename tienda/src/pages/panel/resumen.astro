@@ -28,6 +28,7 @@ import Panel from '../../layouts/Panel.astro';
   </section>
 
   <script>
+    import { escaparHtml } from '../../lib/panel/api';
     import { consultar, montarDirectorio, mostrarErrorConsulta, dineroCOP, type Vista } from '../../lib/panel/api';
     import { permitePantalla, sesionActual, cuandoListo } from '../../lib/panel/sesion';
     import { clasificar } from '../../lib/panel/inventario';
@@ -101,7 +102,7 @@ import Panel from '../../layouts/Panel.astro';
         document.getElementById('filas-sedes')!.innerHTML = resumen.map((s) => {
           const detalle = permiteDetalle
             ? `<a class="enlace-detalle" href="/panel/inventario?sede=${s.id}">Ver inventario →</a>` : '—';
-          return `<tr><th scope="row">${s.nombre}</th><td class="number">${fmt.format(s.r.unidades)}</td>` +
+          return `<tr><th scope="row">${escaparHtml(s.nombre)}</th><td class="number">${fmt.format(s.r.unidades)}</td>` +
             `<td class="number">${fmt.format(s.r.bajo)}</td><td class="number">${fmt.format(s.r.agotado)}</td>` +
             `<td class="number">${fmt.format(s.r.ausente)}</td><td>${detalle}</td></tr>`;
         }).join('');

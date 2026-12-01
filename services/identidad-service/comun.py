@@ -53,6 +53,12 @@ class BaseDatos:
         except psycopg.OperationalError as error:
             logger.warning("Base %s no disponible (%s)", self.base, error.sqlstate)
             raise HTTPException(503, "La base del servicio no está disponible.") from error
+        except psycopg.errors.InsufficientPrivilege as error:
+            raise HTTPException(403, "La cuenta del servicio no tiene el permiso SQL necesario.") from error
+        except psycopg.IntegrityError as error:
+            raise HTTPException(409, "El cambio vulnera una restricción o tiene registros relacionados.") from error
+        except psycopg.DataError as error:
+            raise HTTPException(422, "Uno de los valores tiene un formato o rango inválido.") from error
         except psycopg.Error as error:
             logger.error("Consulta a %s falló (%s)", self.base, error.sqlstate)
             raise HTTPException(500, "La consulta a la base del servicio falló.") from error
@@ -80,6 +86,7 @@ class Sesion:
     rol: str
     sede: int
     token: str
+    empleado: int | None = None
 
     def alcance(self, sede=None):
         # Los roles globales pueden consultar todas las sedes o elegir una.
@@ -108,7 +115,8 @@ def sesion(credenciales: HTTPAuthorizationCredentials | None = Depends(bearer)):
                 options={"require": ["exp", "iat", "sub", "rol", "sede"]},
             )
             if datos["rol"] in ROLES and type(datos["sede"]) is int and datos["sede"] > 0:
-                return Sesion(int(datos["sub"]), datos["rol"], datos["sede"], credenciales.credentials)
+                return Sesion(int(datos["sub"]), datos["rol"], datos["sede"], credenciales.credentials,
+                              datos.get("empleado"))
         except (jwt.InvalidTokenError, ValueError, TypeError):
             pass
         except OSError as error:
