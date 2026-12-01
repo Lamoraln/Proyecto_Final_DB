@@ -35,9 +35,18 @@ const bloques = categorias.map((categoria) => ({
         <a class="boton" href="#productos">Comprar ahora</a>
       </div>
       <div class="slide-controles" aria-label="Controles del slideshow">
-        <button type="button" aria-label="Slide anterior" disabled>‹</button>
-        <span class="indicador activo" aria-label="Slide 1 de 1"></span>
-        <button type="button" aria-label="Slide siguiente" disabled>›</button>
+        <button class="slide-arrow" type="button" aria-label="Slide anterior" disabled>
+          <span id="icono-anterior"></span>
+        </button>
+        <div class="slide-progreso" aria-label="Progreso del slideshow">
+          <span class="barra activa"></span>
+        </div>
+        <button class="slide-arrow" type="button" aria-label="Pausar slideshow" id="pausar-slideshow">
+          <span id="icono-pausa"></span>
+        </button>
+        <button class="slide-arrow" type="button" aria-label="Slide siguiente" disabled>
+          <span id="icono-siguiente"></span>
+        </button>
       </div>
     </article>
   </section>
@@ -113,12 +122,30 @@ const bloques = categorias.map((categoria) => ({
   </section>
 
   <script>
+    import { ArrowLeft, ArrowRight, Pause, Play } from 'reicon';
+
     const bloques = Array.from(document.querySelectorAll<HTMLElement>('[data-bloque-categoria]'));
     const conteo = document.getElementById('conteo-productos')!;
     const sinResultados = document.getElementById('sin-resultados')!;
     const buscar = document.getElementById('buscar-producto') as HTMLInputElement;
     const menu = document.getElementById('menu-categorias');
     const mosaico = Array.from(document.querySelectorAll<HTMLAnchorElement>('.cat'));
+
+    // Iconos ReIcon del control visual del slideshow.
+    const anterior = document.getElementById('icono-anterior');
+    const pausa = document.getElementById('icono-pausa');
+    const siguiente = document.getElementById('icono-siguiente');
+    const botonPausa = document.getElementById('pausar-slideshow') as HTMLButtonElement | null;
+    anterior?.appendChild(ArrowLeft({ size: 18, color: 'currentColor' }));
+    siguiente?.appendChild(ArrowRight({ size: 18, color: 'currentColor' }));
+    let pausado = false;
+    function pintarPausa() {
+      if (!pausa || !botonPausa) return;
+      pausa.replaceChildren((pausado ? Play : Pause)({ size: 18, color: 'currentColor' }));
+      botonPausa.setAttribute('aria-label', pausado ? 'Reanudar slideshow' : 'Pausar slideshow');
+    }
+    pintarPausa();
+    botonPausa?.addEventListener('click', () => { pausado = !pausado; pintarPausa(); });
 
     const categorias = mosaico.map((c) => ({
       id: c.dataset.categoria ?? '',

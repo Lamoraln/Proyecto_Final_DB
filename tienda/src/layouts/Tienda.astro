@@ -28,10 +28,9 @@ const { titulo, conMenu = false } = Astro.props;
           <nav class="menu-categorias" aria-label="Categorías" id="menu-categorias"></nav>
         )}
         <div class="acciones">
-          <a href="/" class="accion">Mi cuenta</a>
-          <a href="/carrito" class="accion" id="enlace-carrito">
-            Mi carrito <span id="contador-carrito" class="contador">0</span>
-          </a>
+          <button class="icono-cabecera" id="abrir-busqueda" type="button" aria-label="Buscar productos">
+            <span id="icono-busqueda"></span>
+          </button>
         </div>
       </div>
     </header>
@@ -63,18 +62,21 @@ const { titulo, conMenu = false } = Astro.props;
     </footer>
 
     <script>
-      // Contador del carrito sincronizado con localStorage.
-      function pintarContador() {
-        try {
-          const carrito = JSON.parse(localStorage.getItem('carrito') ?? '[]');
-          const total = carrito.reduce((s: number, i: any) => s + i.cantidad, 0);
-          const nodo = document.getElementById('contador-carrito');
-          if (nodo) nodo.textContent = String(total);
-        } catch {}
-      }
-      pintarContador();
-      window.addEventListener('storage', pintarContador);
-      document.addEventListener('carrito:cambio', pintarContador);
+      import { Search3 } from 'reicon';
+
+      // Icono ReIcon para abrir el buscador situado debajo de las categorías.
+      const icono = document.getElementById('icono-busqueda');
+      if (icono) icono.appendChild(Search3({ size: 22, color: 'currentColor' }));
+
+      document.getElementById('abrir-busqueda')?.addEventListener('click', () => {
+        const buscador = document.getElementById('buscar-producto') as HTMLInputElement | null;
+        if (buscador) {
+          buscador.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          buscador.focus();
+        } else {
+          window.location.href = '/#productos';
+        }
+      });
     </script>
   </body>
 </html>
