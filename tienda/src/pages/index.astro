@@ -1,6 +1,7 @@
 ---
 import Tienda from '../layouts/Tienda.astro';
 import { api, dinero, type Producto, type Categoria } from '../lib/api';
+import { imagenCategoria } from '../lib/imagenes';
 
 // Catálogo prerenderizado con los datos de la pasarela. El filtro por
 // categoría y la búsqueda ocurren en el navegador sobre las tarjetas.
@@ -45,6 +46,9 @@ const beneficios = [
   <section class="mosaico" aria-label="Categorías">
     {categorias.map((c, i) => (
       <a class="cat" href="#catalogo" data-categoria={c.id_categoria} style={`background:${COLORES[i % COLORES.length]}`}>
+        {imagenCategoria(c.nombre) && (
+          <img class="cat-imagen" src={imagenCategoria(c.nombre)!} alt="" loading="lazy" onerror="this.remove()" />
+        )}
         <span class="cat-nombre">{c.nombre}</span>
         <span class="cat-cuenta">{c.disponibles} productos</span>
       </a>
@@ -59,6 +63,9 @@ const beneficios = [
     <section class="rejilla">
       {productos.map((p) => (
         <article class="tarjeta" data-categoria={p.id_categoria} data-texto={`${p.nombre} ${p.marca ?? ''} ${p.categoria ?? ''}`.toLowerCase()}>
+          {imagenCategoria(p.categoria) && (
+            <img class="tarjeta-imagen" src={imagenCategoria(p.categoria)!} alt={p.categoria ?? ''} loading="lazy" onerror="this.remove()" />
+          )}
           <span class="nombre">{p.nombre}</span>
           <span class="marca">{p.marca ?? p.categoria ?? ''}</span>
           <span class="precio">{dinero(p.precio_lista)}</span>
