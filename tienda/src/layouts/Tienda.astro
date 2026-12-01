@@ -1,7 +1,6 @@
 ---
-// Layout base de la tienda: barra de promoción, cabecera con buscador,
-// menú de categorías, contenedor y pie. Estructura inspirada en tiendas
-// de retail en línea; marca, imágenes y textos son propios de DistribuRed.
+// Layout base de la tienda: cabecera con categorías, buscador deslizable,
+// contenedor y pie. Marca, textos e imágenes son propios de DistribuRed.
 interface Props {
   titulo: string;
   // Muestra el menú de categorías (la home lo usa; carrito y confirmación no).
@@ -28,9 +27,29 @@ const { titulo, conMenu = false } = Astro.props;
           <nav class="menu-categorias" aria-label="Categorías" id="menu-categorias"></nav>
         )}
         <div class="acciones">
-          <button class="icono-cabecera" id="abrir-busqueda" type="button" aria-label="Buscar productos">
-            <span id="icono-busqueda"></span>
+          <button class="icono-cabecera" id="abrir-busqueda" type="button" aria-label="Buscar productos" aria-expanded="false" aria-controls="panel-busqueda">
+            <span id="icono-lupa"></span>
           </button>
+        </div>
+      </div>
+
+      <div class="panel-busqueda" id="panel-busqueda" hidden>
+        <div class="panel-interior">
+          <div class="campo-busqueda">
+            <span class="lupa" id="lupa-panel" aria-hidden="true"></span>
+            <input
+              type="search"
+              id="buscar-producto"
+              placeholder="¿Qué buscas hoy?"
+              aria-label="Buscar productos"
+              autocomplete="off"
+            />
+            <button class="cerrar-busqueda" id="cerrar-busqueda" type="button" aria-label="Cerrar buscador">
+              <span id="icono-cerrar"></span>
+            </button>
+          </div>
+          <p class="enlaces-titulo">Enlaces rápidos</p>
+          <ul class="enlaces-rapidos" id="enlaces-rapidos"></ul>
         </div>
       </div>
     </header>
@@ -62,21 +81,81 @@ const { titulo, conMenu = false } = Astro.props;
     </footer>
 
     <script>
-      import { Search3 } from 'reicon';
+      import { Magnifier, X } from 'reicon';
+      import { BASE_NAVEGADOR } from '../lib/api';
 
-      // Icono ReIcon para abrir el buscador situado debajo de las categorías.
-      const icono = document.getElementById('icono-busqueda');
-      if (icono) icono.appendChild(Search3({ size: 22, color: 'currentColor' }));
+      // Íconos de ReIcon en la cabecera y en el panel de búsqueda.
+      document.getElementById('icono-lupa')?.appendChild(Magnifier({ size: 22, color: 'currentColor' }));
+      document.getElementById('lupa-panel')?.appendChild(Magnifier({ size: 20, color: '#8a8a8a' }));
+      document.getElementById('icono-cerrar')?.appendChild(X({ size: 20, color: 'currentColor' }));
 
-      document.getElementById('abrir-busqueda')?.addEventListener('click', () => {
-        const buscador = document.getElementById('buscar-producto') as HTMLInputElement | null;
-        if (buscador) {
-          buscador.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          buscador.focus();
-        } else {
-          window.location.href = '/#productos';
+      // Contador del carrito sincronizado con localStorage.
+      function pintarContador() {
+        try {
+          const carrito = JSON.parse(localStorage.getItem('carrito') ?? '[]');
+          const total = carrito.reduce((s: number, i: any) => s + i.cantidad, 0);
+          const nodo = document.getElementById('contador-carrito');
+          if (nodo) nodo.textContent = String(total);
+        } catch {}
+      }
+      pintarContador();
+      window.addEventListener('storage', pintarContador);
+      document.addEventListener('carrito:cambio', pintarContador);
+
+      // Panel de búsqueda deslizable.
+      const panel = document.getElementById('panel-busqueda')!;
+      const abrir = document.getElementById('abrir-busqueda') as HTMLButtonElement;
+      const cerrar = document.getElementById('cerrar-busqueda') as HTMLButtonElement;
+      const entrada = document.getElementById('buscar-producto') as HTMLInputElement;
+      const lista = document.getElementById('enlaces-rapidos')!;
+
+      let productosCache: { id_producto: number; nombre: string }[] | null = null;
+
+      async function cargarProductos() {
+        if (productosCache) return productosCache;
+        try {
+          const r = await fetch(`${BASE_NAVEGADOR}/api/catalogo/tienda/productos`);
+          productosCache = r.ok ? await r.json() : [];
+        } catch {
+          productosCache = [];
         }
-      });
+        return productosCache!;
+      }
+
+      async function pintarEnlaces() {
+        const termino = entrada.value.trim().toLowerCase();
+        const productos = await cargarProductos();
+        const coincidencias = productos
+          .filter((p) => !termino || p.nombre.toLowerCase().includes(termino))
+          .slice(0, 5);
+        lista.replaceChildren(...coincidencias.map((p) => {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = `/?q=${encodeURIComponent(p.nombre)}#productos`;
+          a.textContent = p.nombre;
+          li.appendChild(a);
+          return li;
+        }));
+      }
+
+      function abrirPanel() {
+        panel.hidden = false;
+        requestAnimationFrame(() => panel.classList.add('abierto'));
+        abrir.setAttribute('aria-expanded', 'true');
+        entrada.focus();
+        pintarEnlaces();
+      }
+
+      function cerrarPanel() {
+        panel.classList.remove('abierto');
+        abrir.setAttribute('aria-expanded', 'false');
+        setTimeout(() => { if (!panel.classList.contains('abierto')) panel.hidden = true; }, 280);
+      }
+
+      abrir.addEventListener('click', () => (panel.classList.contains('abierto') ? cerrarPanel() : abrirPanel()));
+      cerrar.addEventListener('click', cerrarPanel);
+      entrada.addEventListener('input', pintarEnlaces);
+      entrada.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarPanel(); });
     </script>
   </body>
 </html>

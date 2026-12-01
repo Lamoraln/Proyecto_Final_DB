@@ -316,3 +316,49 @@ tfoot th { color: var(--texto); font-size: .95rem; }
 }
 .icono-cabecera:hover { background: #f2f2f2; color: #ff6900; }
 .icono-cabecera svg { display: block; }
+
+/* ---------- Controles del slideshow: solo íconos grises, sin círculos ---------- */
+.slide-controles button.slide-arrow {
+  background: transparent; color: #8a8a8a; width: auto; height: auto; padding: 4px;
+  border-radius: 0; box-shadow: none;
+}
+.slide-controles button.slide-arrow:hover:not(:disabled) { color: #000; }
+.slide-controles button.slide-arrow:disabled { opacity: .45; cursor: default; }
+.slide-controles .slide-arrow svg { color: inherit; }
+.slide-progreso .barra { background: rgba(0,0,0,.25); }
+.slide-progreso .barra.activa { background: #8a8a8a; }
+
+/* ---------- Panel de búsqueda deslizable ---------- */
+.panel-busqueda {
+  background: #fff; border-top: 1px solid var(--linea); overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .06);
+}
+.panel-busqueda[hidden] { display: none; }
+.panel-interior {
+  max-width: 1200px; margin: 0 auto; padding: 1.25rem 1.5rem 1.5rem;
+  transform: translateY(-100%); transition: transform .28s ease;
+}
+.panel-busqueda.abierto .panel-interior { transform: translateY(0); }
+.campo-busqueda {
+  display: flex; align-items: center; gap: .75rem; max-width: 720px; margin: 0 auto;
+  border: 1px solid #d6d6d6; border-radius: 999px; padding: .55rem 1rem; background: #fff;
+}
+.campo-busqueda:focus-within { border-color: #000; }
+.campo-busqueda input {
+  flex: 1; border: 0; outline: none; background: transparent; font: inherit;
+  font-size: 1.05rem; color: #000; min-width: 0;
+}
+.campo-busqueda .lupa { display: grid; place-items: center; }
+.cerrar-busqueda {
+  display: grid; place-items: center; border: 0; background: transparent; padding: 4px;
+  color: #8a8a8a; cursor: pointer; border-radius: 0;
+}
+.cerrar-busqueda:hover { color: #000; background: transparent; }
+.enlaces-titulo {
+  max-width: 720px; margin: 1.25rem auto .4rem; font-weight: 600; font-size: .9rem; color: #6b6b6b;
+}
+.enlaces-rapidos { list-style: none; margin: 0 auto; padding: 0; max-width: 720px; }
+.enlaces-rapidos li a {
+  display: block; padding: .5rem 0; color: #555; font-size: 1rem; transition: color .12s ease;
+}
+.enlaces-rapidos li a:hover { color: #000; text-decoration: none; }

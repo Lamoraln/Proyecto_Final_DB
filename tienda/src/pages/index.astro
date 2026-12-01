@@ -1,4 +1,4 @@
----
+﻿---
 import Tienda from '../layouts/Tienda.astro';
 import { api, dinero, type Producto, type Categoria } from '../lib/api';
 import { imagenCategoria } from '../lib/imagenes';
@@ -70,11 +70,6 @@ const bloques = categorias.map((categoria) => ({
     ))}
   </section>
 
-  <div class="busqueda-catalogo">
-    <form class="buscador buscador-catalogo" action="#productos" method="get" role="search" id="buscador">
-      <input type="search" name="q" id="buscar-producto" placeholder="¿Qué buscas hoy?" aria-label="Buscar productos" />
-    </form>
-  </div>
 
   <section id="productos" class="seccion-catalogo">
     <div class="encabezado-seccion">
@@ -191,7 +186,13 @@ const bloques = categorias.map((categoria) => ({
     });
 
     buscar.addEventListener('input', actualizarBusqueda);
-    document.getElementById('buscador')?.addEventListener('submit', (e) => e.preventDefault());
+
+    // Enlaces rápidos del buscador: llegan con ?q=<producto> y aplican el filtro al cargar.
+    const consulta = new URLSearchParams(window.location.search).get('q');
+    if (consulta) {
+      buscar.value = consulta;
+      actualizarBusqueda();
+    }
 
     // Agregar al carrito.
     document.querySelectorAll<HTMLButtonElement>('.agregar').forEach((boton) => {
