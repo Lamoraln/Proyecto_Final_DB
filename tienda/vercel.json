@@ -1,6 +1,12 @@
 {
   "rewrites": [
     { "source": "/api/:servicio/interno/:resto*", "destination": "/no-existe" },
+    { "source": "/api/catalogo/estado-servicio", "destination": "https://distribured-catalogo.vercel.app/salud" },
+    { "source": "/api/inventarios/estado-servicio", "destination": "https://distribured-inventario.vercel.app/salud" },
+    { "source": "/api/identidad/estado-servicio", "destination": "https://distribured-identidad.vercel.app/salud" },
+    { "source": "/api/compras/estado-servicio", "destination": "https://distribured-compras.vercel.app/salud" },
+    { "source": "/api/ventas/estado-servicio", "destination": "https://distribured-ventas.vercel.app/salud" },
+    { "source": "/api/reportes/estado-servicio", "destination": "https://distribured-reportes.vercel.app/salud" },
     { "source": "/api/catalogo/:resto*", "destination": "https://distribured-catalogo.vercel.app/api/catalogo/:resto*" },
     { "source": "/api/inventarios", "destination": "https://distribured-inventario.vercel.app/api/inventarios" },
     { "source": "/api/inventarios/:resto*", "destination": "https://distribured-inventario.vercel.app/api/inventarios/:resto*" },

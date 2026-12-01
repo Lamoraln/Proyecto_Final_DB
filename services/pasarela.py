@@ -33,6 +33,10 @@ async def api(servicio: str, request: Request, recurso: str = ""):
     if recurso.split("/", 1)[0] == "interno":
         raise HTTPException(404, "Servicio desconocido.")
     ruta = f"/api/{servicio}" + (f"/{recurso}" if recurso else "")
+    if recurso == "estado-servicio":
+        if request.method != "GET":
+            raise HTTPException(405, "Método no permitido.")
+        ruta = "/salud"
     # Pasamos el token y el tipo de contenido al servicio que recibe la solicitud.
     headers = {k: request.headers[k] for k in ("authorization", "content-type") if k in request.headers}
     try:
