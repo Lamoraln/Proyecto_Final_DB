@@ -192,7 +192,19 @@ const bloques = categorias.map((categoria) => ({
     if (consulta) {
       buscar.value = consulta;
       actualizarBusqueda();
+      document.getElementById('productos')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+
+    // Navegación interna sin cambiar la URL: las anclas (#categoria-5, #productos)
+    // se recorren con desplazamiento suave y el historial no se modifica.
+    document.addEventListener('click', (evento) => {
+      const enlace = (evento.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
+      if (!enlace) return;
+      const destino = document.querySelector(enlace.getAttribute('href')!);
+      if (!destino) return;
+      evento.preventDefault();
+      destino.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 
     // Agregar al carrito.
     document.querySelectorAll<HTMLButtonElement>('.agregar').forEach((boton) => {

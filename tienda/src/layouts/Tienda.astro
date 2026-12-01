@@ -134,7 +134,7 @@ const { titulo, conMenu = false } = Astro.props;
         lista.replaceChildren(...coincidencias.map((p) => {
           const li = document.createElement('li');
           const a = document.createElement('a');
-          a.href = `/?q=${encodeURIComponent(p.nombre)}#productos`;
+          a.href = `/?q=${encodeURIComponent(p.nombre)}`;
           a.textContent = p.nombre;
           li.appendChild(a);
           return li;
