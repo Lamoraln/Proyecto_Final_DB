@@ -1,0 +1,101 @@
+---
+// Layout del panel de gestión. Monta el menú por rol en el cliente y aplica la
+// guardia de sesión/permiso antes de revelar el contenido. `pagina` identifica
+// la pantalla actual (para la guardia y el enlace activo).
+interface Props {
+  titulo: string;
+  pagina: string;
+}
+const { titulo, pagina } = Astro.props;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo} · DistribuRed</title>
+    <link rel="stylesheet" href="/panel.css" />
+  </head>
+  <body class="panel-body" data-pagina={pagina}>
+    <aside class="sidebar" id="barra-lateral" hidden>
+      <a class="brand" href="/panel/"><span class="logo" aria-hidden="true">◆</span> DistribuRed</a>
+      <nav aria-label="Navegación principal" id="menu"></nav>
+      <div class="sesion-menu">
+        <small>Sesión activa</small>
+        <strong class="perfil-activo"></strong>
+        <button type="button" id="cerrar-sesion">Cerrar sesión</button>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="top">
+        <span>Operaciones <b>/</b> {titulo}</span>
+        <span class="avatar" aria-hidden="true">DR</span>
+      </header>
+      <main hidden>
+        <slot />
+      </main>
+    </div>
+
+    <script>
+      import {
+        sesionActual, permitePantalla, paginaInicio, paginasPorRol, cerrarSesion, marcarListo,
+      } from '../lib/panel/sesion';
+
+      // La pantalla actual llega por un atributo del body (no por define:vars,
+      // que convertiría este script en no-módulo y rompería los import).
+      const pagina = document.body.dataset.pagina!;
+
+      const ETIQUETAS: Record<string, [string, string]> = {
+        inventario: ['Inventario', '▦'],
+        resumen: ['Resumen multisede', '▤'],
+        transferencias: ['Transferencias', '⇄'],
+        compras: ['Compras', '▣'],
+        ventas: ['Ventas y pagos', '▥'],
+        catalogo: ['Catálogo y terceros', '▧'],
+        devoluciones: ['Devoluciones', '↶'],
+        identidad: ['Identidad y accesos', '◉'],
+      };
+
+      const cuenta = sesionActual();
+      const barra = document.getElementById('barra-lateral')!;
+      const main = document.querySelector('main')!;
+
+      if (!cuenta) {
+        window.location.replace('/panel/login');
+      } else {
+        // Menú: solo las pantallas permitidas para el rol.
+        const menu = document.getElementById('menu')!;
+        for (const clave of paginasPorRol[cuenta.rol] ?? []) {
+          const [titulo, icono] = ETIQUETAS[clave];
+          const a = document.createElement('a');
+          a.href = `/panel/${clave}`;
+          a.innerHTML = `<span aria-hidden="true">${icono}</span> ${titulo}`;
+          if (clave === pagina) a.setAttribute('aria-current', 'page');
+          menu.appendChild(a);
+        }
+        document.querySelector('.perfil-activo')!.textContent = cuenta.nombre;
+        document.getElementById('cerrar-sesion')!.addEventListener('click', () => {
+          cerrarSesion();
+          window.location.replace('/panel/login');
+        });
+        barra.hidden = false;
+
+        // Guardia de permiso de la pantalla actual.
+        if (!permitePantalla(cuenta, pagina)) {
+          main.innerHTML =
+            '<section class="panel"><div class="panel-title"><h2>Acceso denegado</h2></div>' +
+            '<p class="aviso mal">Tu perfil no tiene permiso para abrir esta pantalla.</p>' +
+            `<p style="padding:0 20px 20px"><a class="enlace-detalle" href="/panel/${paginaInicio(cuenta)}">Volver a mi inicio</a></p></section>`;
+          main.hidden = false;
+        } else {
+          marcarListo(cuenta);
+          main.hidden = false;
+        }
+      }
+
+      // bfcache: recargar al volver con el botón atrás para no mostrar datos viejos.
+      window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+    </script>
+  </body>
+</html>

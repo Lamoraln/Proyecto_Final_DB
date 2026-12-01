@@ -15,6 +15,7 @@ SERVICIOS = {
     "compras": ("compras-service", "compras", 8004),
     "ventas": ("ventas-service", "ventas", 8005),
     "reportes": ("reportes-service", "reportes", 8006),
+    "pago": ("pago-simulado", "pago", 8007),
 }
 
 

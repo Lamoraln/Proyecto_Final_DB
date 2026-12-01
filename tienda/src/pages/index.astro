@@ -1,0 +1,177 @@
+---
+import Tienda from '../layouts/Tienda.astro';
+import { api, dinero, type Producto, type Categoria } from '../lib/api';
+import { imagenCategoria } from '../lib/imagenes';
+
+let productos: Producto[] = [];
+let categorias: Categoria[] = [];
+let error: string | null = null;
+try {
+  [productos, categorias] = await Promise.all([api.productos(), api.categorias()]);
+} catch (e) {
+  error = e instanceof Error ? e.message : 'No se pudo cargar el catálogo.';
+}
+
+const beneficios = [
+  { titulo: 'Envío gratis', detalle: 'En pedidos de la tienda en línea' },
+  { titulo: 'Cambios y devoluciones', detalle: 'Según la política de cada compra' },
+  { titulo: 'Pago seguro', detalle: 'Pasarela de pago simulada' },
+  { titulo: 'Retiro en sede', detalle: 'Bogotá y Cali' },
+];
+
+const bloques = categorias.map((categoria) => ({
+  categoria,
+  productos: productos.filter((p) => p.id_categoria === categoria.id_categoria),
+}));
+---
+<Tienda titulo="Catálogo" conMenu>
+  <section class="banner" aria-label="Destacados">
+    <div>
+      <span class="etiqueta">Tienda en línea</span>
+      <h1>Tecnología para tu casa y tu oficina</h1>
+      <p>Compra con inventario de nuestras sedes en Bogotá y Cali. Si una sede no tiene existencias, la reabastecemos desde el centro de distribución.</p>
+      <a class="boton" href="#productos">Ver productos</a>
+    </div>
+    <div class="banner-lateral">
+      <p class="grande">{productos.length}</p>
+      <p>productos disponibles</p>
+    </div>
+  </section>
+
+  <ul class="beneficios" aria-label="Beneficios">
+    {beneficios.map((b) => (
+      <li class="pildora"><strong>{b.titulo}</strong><br />{b.detalle}</li>
+    ))}
+  </ul>
+
+  {error && <div class="aviso mal">No se pudo cargar el catálogo: {error}</div>}
+
+  <section class="mosaico" aria-label="Categorías">
+    {categorias.map((c) => (
+      <a class="cat" href={`#categoria-${c.id_categoria}`} data-categoria={c.id_categoria}>
+        {imagenCategoria(c.nombre) && (
+          <img class="cat-imagen" src={imagenCategoria(c.nombre)!} alt="" loading="lazy" onerror="this.remove()" />
+        )}
+        <span class="cat-nombre">{c.nombre}</span>
+      </a>
+    ))}
+  </section>
+
+  <section id="productos" class="seccion-catalogo">
+    <div class="encabezado-seccion">
+      <h2>Productos por categoría</h2>
+      <span id="conteo-productos">{productos.length} productos</span>
+    </div>
+    <p id="sin-resultados" class="aviso" hidden>No encontramos productos para esa búsqueda.</p>
+
+    {bloques.map(({ categoria, productos: productosCategoria }) => (
+      <section class="bloque-categoria" id={`categoria-${categoria.id_categoria}`} data-bloque-categoria={categoria.id_categoria}>
+        <div class="titulo-bloque">
+          <h2>{categoria.nombre}</h2>
+          <span>{productosCategoria.length} productos</span>
+        </div>
+
+        {productosCategoria.length > 0 && (
+          <div class="producto-layout">
+            {productosCategoria.map((p, indice) => (
+              <article
+                class:list={["tarjeta", "producto-bloque", { "producto-destacado": indice === 0, "producto-extra": indice >= 5 }]}
+                data-categoria={p.id_categoria}
+                data-texto={`${p.nombre} ${p.marca ?? ''} ${p.categoria ?? ''}`.toLowerCase()}
+              >
+                {imagenCategoria(p.categoria) && (
+                  <img class="tarjeta-imagen" src={imagenCategoria(p.categoria)!} alt={p.categoria ?? ''} loading="lazy" onerror="this.remove()" />
+                )}
+                <div class="producto-info">
+                  <span class="nombre">{p.nombre}</span>
+                  <span class="marca">{p.marca ?? p.categoria ?? ''}</span>
+                  <span class="precio">{dinero(p.precio_lista)}</span>
+                  <button class="boton agregar" data-id={p.id_producto} data-nombre={p.nombre} data-precio={p.precio_lista}>
+                    Agregar al carrito
+                  </button>
+                </div>
+              </article>
+            ))}
+            <button class="tarjeta todos-productos" type="button" data-ver-todos>
+              <strong>Todos los productos</strong>
+              <span>Ver la categoría completa →</span>
+            </button>
+          </div>
+        )}
+      </section>
+    ))}
+  </section>
+
+  <script>
+    const bloques = Array.from(document.querySelectorAll<HTMLElement>('[data-bloque-categoria]'));
+    const conteo = document.getElementById('conteo-productos')!;
+    const sinResultados = document.getElementById('sin-resultados')!;
+    const buscar = document.getElementById('buscar-producto') as HTMLInputElement;
+    const menu = document.getElementById('menu-categorias');
+    const mosaico = Array.from(document.querySelectorAll<HTMLAnchorElement>('.cat'));
+
+    const categorias = mosaico.map((c) => ({
+      id: c.dataset.categoria ?? '',
+      nombre: c.querySelector('.cat-nombre')?.textContent ?? '',
+    }));
+
+    function actualizarBusqueda() {
+      const termino = buscar.value.trim().toLowerCase();
+      let visibles = 0;
+      for (const bloque of bloques) {
+        const productosBloque = Array.from(bloque.querySelectorAll<HTMLElement>('.producto-bloque'));
+        let visiblesBloque = 0;
+        for (const producto of productosBloque) {
+          const coincide = !termino || (producto.dataset.texto ?? '').includes(termino);
+          producto.classList.toggle('producto-oculto', !coincide);
+          if (coincide) visiblesBloque++;
+        }
+        bloque.classList.toggle('bloque-oculto', visiblesBloque === 0);
+        visibles += visiblesBloque;
+      }
+      conteo.textContent = `${visibles} productos`;
+      sinResultados.hidden = visibles > 0;
+    }
+
+    // Menú superior: lleva a cada bloque y conserva el buscador.
+    if (menu) {
+      for (const categoria of categorias) {
+        const enlace = document.createElement('a');
+        enlace.href = `#categoria-${categoria.id}`;
+        enlace.textContent = categoria.nombre;
+        menu.appendChild(enlace);
+      }
+    }
+
+    // Los primeros cinco productos quedan visibles; el resto aparece al pedir
+    // explícitamente "Todos los productos".
+    document.querySelectorAll<HTMLButtonElement>('[data-ver-todos]').forEach((boton) => {
+      boton.addEventListener('click', () => {
+        const bloque = boton.closest('.bloque-categoria')!;
+        bloque.classList.add('mostrar-todos');
+        boton.remove();
+      });
+    });
+
+    buscar.addEventListener('input', actualizarBusqueda);
+    document.getElementById('buscador')?.addEventListener('submit', (e) => e.preventDefault());
+
+    // Agregar al carrito.
+    document.querySelectorAll<HTMLButtonElement>('.agregar').forEach((boton) => {
+      boton.addEventListener('click', (evento) => {
+        evento.stopPropagation();
+        const id = Number(boton.dataset.id);
+        const nombre = boton.dataset.nombre!;
+        const precio = Number(boton.dataset.precio);
+        const carrito = JSON.parse(localStorage.getItem('carrito') ?? '[]');
+        const existente = carrito.find((i: any) => i.id_producto === id);
+        if (existente) existente.cantidad += 1;
+        else carrito.push({ id_producto: id, nombre, precio, cantidad: 1 });
+        localStorage.setItem('carrito', JSON.stringify(carrito));
+        document.dispatchEvent(new CustomEvent('carrito:cambio'));
+        boton.textContent = 'Agregado ✓';
+        setTimeout(() => (boton.textContent = 'Agregar al carrito'), 900);
+      });
+    });
+  </script>
+</Tienda>

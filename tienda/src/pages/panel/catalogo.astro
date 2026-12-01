@@ -1,0 +1,46 @@
+---
+import Panel from '../../layouts/Panel.astro';
+---
+<Panel titulo="Catálogo y terceros" pagina="catalogo">
+  <section class="hero"><div><h1>Catálogo y terceros</h1>
+    <p>Productos, categorías, proveedores, clientes, sedes y almacenes.</p></div></section>
+  <section class="panel directorio" id="directorio">
+    <p class="empty">Cargando…</p>
+  </section>
+
+  <script>
+    import { consultar, montarDirectorio, mostrarErrorConsulta, type Vista } from '../../lib/panel/api';
+    import { cuandoListo } from '../../lib/panel/sesion';
+
+    cuandoListo().then(async () => {
+      const cont = document.getElementById('directorio')!;
+      try {
+        const [productos, categorias, proveedores, clientes, sedes, almacenes] = await Promise.all([
+          consultar<any[]>('catalogo/productos'),
+          consultar<any[]>('catalogo/categorias'),
+          consultar<any[]>('catalogo/proveedores'),
+          consultar<any[]>('catalogo/clientes'),
+          consultar<any[]>('catalogo/sedes'),
+          consultar<any[]>('catalogo/almacenes'),
+        ]);
+        const vistas: Vista[] = [
+          { titulo: 'Productos', columnas: ['SKU', 'Nombre', 'Categoría', 'Estado'],
+            filas: productos.map((p) => [p.sku, p.nombre, p.categoria, p.estado]) },
+          { titulo: 'Categorías', columnas: ['Categoría', 'Referencias'],
+            filas: categorias.map((c) => [c.nombre, c.referencias]) },
+          { titulo: 'Proveedores', columnas: ['Razón social', 'Ciudad', 'Estado'],
+            filas: proveedores.map((p) => [p.razon_social, p.ciudad, p.estado]) },
+          { titulo: 'Clientes', columnas: ['Nombre', 'Tipo', 'Estado'],
+            filas: clientes.map((c) => [c.nombre_completo, c.tipo_cliente, c.estado]) },
+          { titulo: 'Sedes', columnas: ['Código', 'Nombre', 'Ciudad', 'Tipo', 'Estado'],
+            filas: sedes.map((s) => [s.codigo_sede, s.nombre, s.ciudad, s.tipo_sede, s.estado]) },
+          { titulo: 'Almacenes', columnas: ['Código', 'Nombre', 'Sede', 'Tipo', 'Estado'],
+            filas: almacenes.map((a) => [a.codigo_almacen, a.nombre, a.sede, a.tipo_almacen, a.estado]) },
+        ];
+        montarDirectorio(cont, vistas, 'Consulta');
+      } catch (e) {
+        mostrarErrorConsulta(cont, e);
+      }
+    });
+  </script>
+</Panel>

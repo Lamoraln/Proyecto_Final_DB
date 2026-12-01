@@ -1,0 +1,33 @@
+---
+import Panel from '../../layouts/Panel.astro';
+---
+<Panel titulo="Identidad y accesos" pagina="identidad">
+  <section class="hero"><div><h1>Identidad y accesos</h1>
+    <p>Empleados, cuentas del sistema y auditoría de accesos.</p></div></section>
+  <section class="panel directorio" id="directorio">
+    <p class="empty">Cargando…</p>
+  </section>
+
+  <script>
+    import { consultar, montarDirectorio, mostrarErrorConsulta, type Vista } from '../../lib/panel/api';
+    import { cuandoListo } from '../../lib/panel/sesion';
+
+    cuandoListo().then(async () => {
+      const cont = document.getElementById('directorio')!;
+      try {
+        const dir = await consultar<any>('identidad/directorio');
+        const vistas: Vista[] = [
+          { titulo: 'Empleados', columnas: ['ID', 'Sede', 'Nombre', 'Cargo', 'Estado'],
+            filas: dir.empleados.map((e: any) => [e.id_empleado, e.id_sede, e.nombre_completo, e.cargo, e.estado]) },
+          { titulo: 'Cuentas', columnas: ['Usuario', 'Nombre', 'Rol', 'Estado'],
+            filas: dir.usuarios.map((u: any) => [u.nombre_usuario, u.nombre_completo, u.rol, u.estado]) },
+          { titulo: 'Auditoría registrada', columnas: ['Fecha', 'Usuario', 'Acción', 'Objeto', 'Resultado'],
+            filas: dir.auditoria.map((a: any) => [a.fecha_hora, a.nombre_usuario, a.accion, a.objeto_consultado, a.resultado]) },
+        ];
+        montarDirectorio(cont, vistas, 'Consulta');
+      } catch (e) {
+        mostrarErrorConsulta(cont, e);
+      }
+    });
+  </script>
+</Panel>

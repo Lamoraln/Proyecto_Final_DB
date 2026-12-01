@@ -1,0 +1,59 @@
+---
+// Acceso del panel de gestión (empleados). Emite la sesión con Identidad y la
+// guarda en sessionStorage; luego redirige a la página de inicio del rol.
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Acceso · DistribuRed</title>
+    <link rel="stylesheet" href="/panel.css" />
+  </head>
+  <body class="panel-body login">
+    <section class="login-panel">
+      <h1>DistribuRed</h1>
+      <p>Panel de gestión. Ingresa con tu cuenta de empleado.</p>
+      <form id="login-form">
+        <label>Usuario
+          <input id="usuario" maxlength="50" autocomplete="username" required />
+        </label>
+        <label>Contraseña
+          <input id="contrasena" type="password" maxlength="256" autocomplete="current-password" required />
+        </label>
+        <button type="submit" id="entrar">Entrar</button>
+        <p id="login-mensaje" role="alert"></p>
+      </form>
+    </section>
+
+    <script>
+      import { consultar } from '../../lib/panel/api';
+      import { guardarSesion, paginaInicio, cerrarSesion } from '../../lib/panel/sesion';
+
+      const form = document.getElementById('login-form') as HTMLFormElement;
+      const mensaje = document.getElementById('login-mensaje')!;
+      const boton = document.getElementById('entrar') as HTMLButtonElement;
+
+      form.addEventListener('submit', async (ev) => {
+        ev.preventDefault();
+        mensaje.textContent = '';
+        boton.disabled = true;
+        cerrarSesion();
+        const usuario = (document.getElementById('usuario') as HTMLInputElement).value;
+        const contrasena = (document.getElementById('contrasena') as HTMLInputElement).value;
+        try {
+          const sesion = await consultar('identidad/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ usuario, contrasena }),
+          });
+          guardarSesion(sesion);
+          window.location.replace(`/panel/${paginaInicio(sesion.perfil)}`);
+        } catch (e) {
+          mensaje.textContent = e instanceof Error ? e.message : 'No se pudo iniciar sesión.';
+          boton.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>

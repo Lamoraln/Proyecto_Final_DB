@@ -1,0 +1,87 @@
+---
+// Layout base de la tienda: barra de promoción, cabecera con buscador,
+// menú de categorías, contenedor y pie. Estructura inspirada en tiendas
+// de retail en línea; marca, imágenes y textos son propios de DistribuRed.
+interface Props {
+  titulo: string;
+  // Muestra el menú de categorías (la home lo usa; carrito y confirmación no).
+  conMenu?: boolean;
+}
+const { titulo, conMenu = false } = Astro.props;
+---
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{titulo} · DistribuRed</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/estilos.css" />
+  </head>
+  <body>
+    <div class="promo">
+      <strong>Envío gratis</strong> en pedidos de la tienda · Pagos simulados para la demostración
+    </div>
+
+    <header class="cabecera-tienda">
+      <div class="fila-superior">
+        <a class="marca" href="/">DistribuRed</a>
+        <form class="buscador" action="/" method="get" role="search" id="buscador">
+          <input type="search" name="q" id="buscar-producto" placeholder="¿Qué buscas hoy?" aria-label="Buscar productos" />
+        </form>
+        <div class="acciones">
+          <a href="/" class="accion">Mi cuenta</a>
+          <a href="/carrito" class="accion" id="enlace-carrito">
+            Mi carrito <span id="contador-carrito" class="contador">0</span>
+          </a>
+        </div>
+      </div>
+      {conMenu && (
+        <nav class="menu-categorias" aria-label="Categorías" id="menu-categorias"></nav>
+      )}
+    </header>
+
+    <main class="contenedor">
+      <slot />
+    </main>
+
+    <footer class="pie-tienda">
+      <div class="pie-columnas">
+        <div>
+          <h3>Compra en línea</h3>
+          <ul><li>Catálogo</li><li>Carrito</li><li>Seguimiento de pedidos</li></ul>
+        </div>
+        <div>
+          <h3>Ayuda</h3>
+          <ul><li>Cambios y devoluciones</li><li>Medios de pago</li><li>Preguntas frecuentes</li></ul>
+        </div>
+        <div>
+          <h3>DistribuRed</h3>
+          <ul><li>Sedes de venta</li><li>Centro de distribución</li><li>Trabaja con nosotros</li></ul>
+        </div>
+        <div>
+          <h3>Contacto</h3>
+          <ul><li>Atención al cliente</li><li>Correo: tienda@distribured.demo</li></ul>
+        </div>
+      </div>
+      <p class="pie-legal">© DistribuRed · Tienda de demostración. Los pagos son simulados y no se realiza ningún cobro real.</p>
+    </footer>
+
+    <script>
+      // Contador del carrito sincronizado con localStorage.
+      function pintarContador() {
+        try {
+          const carrito = JSON.parse(localStorage.getItem('carrito') ?? '[]');
+          const total = carrito.reduce((s: number, i: any) => s + i.cantidad, 0);
+          const nodo = document.getElementById('contador-carrito');
+          if (nodo) nodo.textContent = String(total);
+        } catch {}
+      }
+      pintarContador();
+      window.addEventListener('storage', pintarContador);
+      document.addEventListener('carrito:cambio', pintarContador);
+    </script>
+  </body>
+</html>

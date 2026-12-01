@@ -1,0 +1,74 @@
+---
+import Panel from '../../layouts/Panel.astro';
+---
+<Panel titulo="Transferencias entre almacenes" pagina="transferencias">
+  <section class="hero"><div><h1>Transferencias entre almacenes</h1>
+    <p>Traslados logísticos entre sedes y su recepción.</p></div></section>
+  <section class="panel">
+    <div class="panel-title"><h2>Traslados</h2><span id="conteo"></span></div>
+    <form class="filters" id="filtros-tr">
+      <label>Estado <select id="estado-tr">
+        <option value="">Todos</option><option>SOLICITADA</option><option>EN_TRANSITO</option>
+        <option>RECIBIDA</option><option>CANCELADA</option></select></label>
+      <label>Destino <select id="destino-tr"><option value="">Todas las sedes</option></select></label>
+      <button type="reset">Limpiar</button>
+    </form>
+    <div id="traslados"></div>
+  </section>
+
+  <script>
+    import { listarTransferencias, fecha, badgeEstado } from '../../lib/panel/operacion';
+    import { cuandoListo } from '../../lib/panel/sesion';
+    import { nombreSede } from '../../lib/sedes';
+
+    cuandoListo().then(async () => {
+      const filEstado = document.getElementById('estado-tr') as HTMLSelectElement;
+      const filDestino = document.getElementById('destino-tr') as HTMLSelectElement;
+      const filtros = document.getElementById('filtros-tr')!;
+      const conteo = document.getElementById('conteo')!;
+      const listado = document.getElementById('traslados')!;
+
+      let traslados: any[] = [];
+      function poblarDestinos() {
+        const sedes = [...new Set(traslados.map((t) => t.destino).filter((d) => d != null))].sort((a, b) => a - b);
+        sedes.forEach((d) => filDestino.add(new Option(nombreSede(d), String(d))));
+      }
+
+      function render() {
+        const visibles = traslados.filter((t) =>
+          (!filEstado.value || t.estado === filEstado.value) &&
+          (!filDestino.value || String(t.destino) === filDestino.value));
+        conteo.textContent = `${visibles.length} de ${traslados.length} traslados`;
+        if (visibles.length === 0) { listado.innerHTML = '<p class="empty">No hay traslados con estos filtros.</p>'; return; }
+        listado.innerHTML = visibles.map((t) => {
+          let conDiferencia = false;
+          const filas = t.productos.map((p: any) => {
+            const dif = (p.recibida ?? p.cantidad_recibida);
+            const env = (p.enviada ?? p.cantidad_enviada);
+            const diferencia = dif == null ? '—' : String((dif) - env);
+            if (dif != null && dif !== env) conDiferencia = true;
+            return `<tr><th scope="row">${p.nombre}<small>${p.sku}</small></th>` +
+              `<td class="number">${env}</td><td class="number">${dif ?? '—'}</td><td class="number">${diferencia}</td></tr>`;
+          }).join('');
+          return `<details class="traslado"><summary>
+            <span><strong>${t.codigo}</strong><small>${t.origen} → ${t.almacenDestino}</small></span>
+            <span>${badgeEstado(t.estado)}${conDiferencia ? ' <span class="badge bajo">Con diferencia</span>' : ''}
+              <small>Despacho ${fecha(t.despacho)} · Recepción ${fecha(t.recepcion)}</small></span></summary>
+            <div class="table-wrap"><table><thead><tr><th>Producto</th><th class="number">Enviada</th>
+              <th class="number">Recibida</th><th class="number">Diferencia</th></tr></thead><tbody>${filas}</tbody></table></div></details>`;
+        }).join('');
+      }
+
+      filtros.addEventListener('change', render);
+      filtros.addEventListener('reset', () => setTimeout(render));
+
+      try {
+        traslados = await listarTransferencias();
+        poblarDestinos();
+        render();
+      } catch (e) {
+        conteo.textContent = e instanceof Error ? e.message : 'Error al cargar.';
+      }
+    });
+  </script>
+</Panel>

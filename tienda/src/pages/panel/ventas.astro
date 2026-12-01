@@ -1,0 +1,87 @@
+---
+import Panel from '../../layouts/Panel.astro';
+---
+<Panel titulo="Ventas y pagos" pagina="ventas">
+  <section class="hero"><div><h1>Ventas y pagos</h1>
+    <p>Pedidos, importes y pagos por sede.</p></div></section>
+  <section class="panel">
+    <div class="panel-title"><h2>Pedidos</h2><span id="conteo"></span></div>
+    <form class="filters" id="filtros-ventas">
+      <label>Sede <select id="sede-venta"><option value="">Todas</option></select></label>
+      <label>Estado <select id="estado-venta">
+        <option value="">Todos</option><option>PENDIENTE</option><option>CONFIRMADO</option>
+        <option>COMPLETADO</option><option>CANCELADO</option></select></label>
+      <label style="flex-direction:row;align-items:center;gap:8px">
+        <input type="checkbox" id="solo-saldo" style="min-height:auto;width:auto" /> Solo con saldo pendiente</label>
+      <button type="reset">Limpiar</button>
+    </form>
+    <div id="pedidos"></div>
+  </section>
+
+  <script>
+    import { listarPedidosVenta, fecha, badgeEstado } from '../../lib/panel/operacion';
+    import { cargarSedes } from '../../lib/panel/inventario';
+    import { dineroCOP } from '../../lib/panel/api';
+    import { cuandoListo } from '../../lib/panel/sesion';
+    import { nombreSede } from '../../lib/sedes';
+
+    cuandoListo().then(async (cuenta) => {
+      const filSede = document.getElementById('sede-venta') as HTMLSelectElement;
+      const filEstado = document.getElementById('estado-venta') as HTMLSelectElement;
+      const soloSaldo = document.getElementById('solo-saldo') as HTMLInputElement;
+      const filtros = document.getElementById('filtros-ventas')!;
+      const conteo = document.getElementById('conteo')!;
+      const listado = document.getElementById('pedidos')!;
+
+      const { permitidas } = await cargarSedes(cuenta);
+      permitidas.filter((s) => s.tipo !== 'DISTRIBUCION').forEach((s) => filSede.add(new Option(s.nombre, String(s.id))));
+
+      function importes(p: any) {
+        const confirmado = p.pagos.filter((x: any) => x.estado === 'CONFIRMADO')
+          .reduce((s: number, x: any) => s + x.valor, 0);
+        return { total: p.total, confirmado, saldo: p.estado === 'CANCELADO' ? null : p.total - confirmado };
+      }
+
+      let pedidos: any[] = [];
+      function render() {
+        const visibles = pedidos.filter((p) =>
+          (!filSede.value || p.sedeId === Number(filSede.value)) &&
+          (!filEstado.value || p.estado === filEstado.value) &&
+          (!soloSaldo.checked || (p.imp.saldo ?? 0) > 0));
+        conteo.textContent = `${visibles.length} de ${pedidos.length} pedidos`;
+        if (visibles.length === 0) { listado.innerHTML = '<p class="empty">No hay pedidos con estos filtros.</p>'; return; }
+        listado.innerHTML = visibles.map((p) => {
+          const { total, confirmado, saldo } = p.imp;
+          const filasProd = p.lineas.map((l: any) =>
+            `<tr><th scope="row">${l.producto}<small>${l.sku}</small></th>` +
+            `<td class="number">${l.cantidad}</td><td class="number">${dineroCOP(l.precioUnitario ?? l.precio_unitario)}</td>` +
+            `<td class="number">${dineroCOP((l.precioUnitario ?? l.precio_unitario) * l.cantidad)}</td></tr>`).join('');
+          const filasPago = p.pagos.length ? p.pagos.map((pg: any) =>
+            `<tr><th scope="row">${pg.referencia}</th><td>${fecha(pg.fecha)}</td><td>${pg.medio}</td>` +
+            `<td class="number">${dineroCOP(pg.valor)}</td><td>${badgeEstado(pg.estado)}</td></tr>`).join('')
+            : '<tr><td colspan="5" class="empty">Sin pagos registrados.</td></tr>';
+          return `<details class="traslado"><summary>
+            <span><strong>${p.codigo} · ${p.cliente}</strong><small>${nombreSede(p.sedeId)} · ${fecha(p.fecha)}</small></span>
+            <span>${badgeEstado(p.estado)} <span class="badge ausente">Total ${dineroCOP(total)}</span></span></summary>
+            <p style="padding:0 20px">Pagos confirmados: ${dineroCOP(confirmado)} · Saldo: ${saldo === null ? 'No aplica' : dineroCOP(saldo)}</p>
+            <div class="table-wrap"><table><thead><tr><th>Producto</th><th class="number">Cantidad</th>
+              <th class="number">Precio unitario</th><th class="number">Subtotal</th></tr></thead><tbody>${filasProd}</tbody></table></div>
+            <h3 style="padding:0 20px">Historial de pagos</h3>
+            <div class="table-wrap"><table><thead><tr><th>Referencia</th><th>Fecha</th><th>Medio</th>
+              <th class="number">Valor</th><th>Estado</th></tr></thead><tbody>${filasPago}</tbody></table></div></details>`;
+        }).join('');
+      }
+
+      filtros.addEventListener('change', render);
+      filtros.addEventListener('reset', () => setTimeout(render));
+      filtros.addEventListener('submit', (e) => e.preventDefault());
+
+      try {
+        pedidos = (await listarPedidosVenta()).map((p) => ({ ...p, imp: importes(p) }));
+        render();
+      } catch (e) {
+        conteo.textContent = e instanceof Error ? e.message : 'Error al cargar.';
+      }
+    });
+  </script>
+</Panel>
