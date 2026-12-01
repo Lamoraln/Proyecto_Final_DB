@@ -380,3 +380,17 @@ tfoot th { color: var(--texto); font-size: .95rem; }
 /* Logo de DistribuRed en el encabezado (reemplaza el texto de la marca). */
 .logo-marca { display: block; height: 46px; width: auto; }
 @media (max-width: 640px) { .logo-marca { height: 38px; } }
+
+/* Cabecera fija al hacer scroll; el carrito y la búsqueda son íconos. */
+.cabecera-tienda { position: sticky; top: 0; z-index: 60; }
+.cabecera-tienda .acciones { display: flex; align-items: center; gap: .9rem; }
+.cabecera-tienda .icono-cabecera {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; color: #000; text-decoration: none;
+}
+.cabecera-tienda .icono-cabecera:hover { color: #ff6900; background: transparent; }
+.cabecera-tienda #contador-carrito {
+  position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #000; color: #fff; border-radius: 999px; font-size: .7rem; font-weight: 600; padding: 0 4px;
+}

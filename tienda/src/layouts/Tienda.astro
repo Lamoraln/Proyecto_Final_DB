@@ -33,6 +33,10 @@ const { titulo, conMenu = false } = Astro.props;
           <button class="icono-cabecera" id="abrir-busqueda" type="button" aria-label="Buscar productos" aria-expanded="false" aria-controls="panel-busqueda">
             <span id="icono-lupa"></span>
           </button>
+          <a class="icono-cabecera" id="enlace-carrito" href="/carrito" aria-label="Ver carrito">
+            <span id="icono-carrito"></span>
+            <span id="contador-carrito" class="contador">0</span>
+          </a>
         </div>
       </div>
 
@@ -84,11 +88,12 @@ const { titulo, conMenu = false } = Astro.props;
     </footer>
 
     <script>
-      import { Magnifier, X } from 'reicon';
+      import { Magnifier, ShoppingCart, X } from 'reicon';
       import { BASE_NAVEGADOR } from '../lib/api';
 
       // Íconos de ReIcon en la cabecera y en el panel de búsqueda.
       document.getElementById('icono-lupa')?.appendChild(Magnifier({ size: 22, color: 'currentColor' }));
+      document.getElementById('icono-carrito')?.appendChild(ShoppingCart({ size: 22, color: 'currentColor' }));
       document.getElementById('lupa-panel')?.appendChild(Magnifier({ size: 20, color: '#8a8a8a' }));
       document.getElementById('icono-cerrar')?.appendChild(X({ size: 20, color: 'currentColor' }));
 
