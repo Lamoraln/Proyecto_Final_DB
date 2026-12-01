@@ -216,7 +216,7 @@ tfoot th { color: var(--texto); font-size: .95rem; }
   .contenedor { padding: 1rem; }
 }
 
-/* ---------- Bloques de productos por categoría ---------- */
+/* ---------- Bloques de productos por categorï¿½a ---------- */
 .seccion-catalogo { margin-top: 1rem; }
 .bloque-categoria { margin: 0 0 3.5rem; scroll-margin-top: 130px; }
 .bloque-categoria.bloque-oculto { display: none; }
@@ -261,7 +261,7 @@ tfoot th { color: var(--texto); font-size: .95rem; }
 
 /* ---------- Slideshow principal ---------- */
 .slideshow {
-  width: calc(100% + 3rem); margin-left: -1.5rem; margin-bottom: 1.5rem;
+  width: 100vw; margin-left: calc(50% - 50vw); margin-top: -1.5rem; margin-bottom: 1.5rem;
   overflow: hidden; background: #eef1f4;
 }
 .slide {
@@ -290,7 +290,7 @@ tfoot th { color: var(--texto); font-size: .95rem; }
 .indicador.activo { background: var(--acento); }
 
 @media (max-width: 640px) {
-  .slideshow { width: calc(100% + 2rem); margin-left: -1rem; }
+  .slideshow { width: 100vw; margin-left: calc(50% - 50vw); margin-top: -1rem; }
   .slide { aspect-ratio: 750 / 700; min-height: 430px; }
   .slide-contenido { left: 1.25rem; top: 1.5rem; transform: none; width: 52%; }
   .slide-contenido h1 { font-size: 1.65rem; }
