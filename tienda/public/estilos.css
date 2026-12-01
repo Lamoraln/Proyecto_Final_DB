@@ -1,64 +1,130 @@
+/* Estilo neobrutalista de la tienda.
+   Tokens y patrones adaptados de Brutal (https://github.com/ElianCodes/brutal),
+   licencia MIT, Copyright (c) 2023 Elian Van Cutsem. */
+
 :root {
-  --tinta: #16202c;
-  --acento: #0a7d5a;
-  --borde: #e2e6ea;
-  --suave: #f6f8fa;
+  --tinta: #000000;
+  --papel: #ffffff;
+  --fondo: #fffdf5;
+  --rosa: rgb(249 168 212);
+  --verde: rgb(134 239 172);
+  --morado: rgb(216 180 254);
+  --azul: rgb(147 197 253);
+  --borde: 3px solid #000;
+  --sombra: 6px 6px 0 #000;
+  --sombra-chica: 4px 4px 0 #000;
+  --acento: var(--verde);
 }
+
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
   color: var(--tinta);
-  background: #fff;
+  background: var(--fondo);
+  line-height: 1.5;
 }
 a { color: inherit; text-decoration: none; }
+a:hover { text-decoration: underline; }
+h1, h2, h3 { font-family: 'Righteous', 'Poppins', sans-serif; font-weight: 400; letter-spacing: .01em; }
+
+/* ---------- Cabecera ---------- */
 .cabecera {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 1rem 1.5rem; border-bottom: 1px solid var(--borde);
+  padding: 1rem 1.5rem; background: var(--papel); border-bottom: 4px solid #000;
+  gap: 1rem; flex-wrap: wrap;
 }
-.marca { font-weight: 700; font-size: 1.2rem; color: var(--acento); }
-.cabecera nav { display: flex; gap: 1.25rem; }
+.marca {
+  font-family: 'Righteous', sans-serif; font-size: 1.6rem; color: var(--tinta);
+  text-decoration: none;
+}
+.cabecera nav { display: flex; gap: 1.25rem; font-weight: 500; }
+.cabecera nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
 #contador-carrito {
-  background: var(--acento); color: #fff; border-radius: 999px;
-  padding: 0 .5rem; font-size: .8rem;
+  background: var(--rosa); color: #000; border: 2px solid #000; border-radius: 999px;
+  padding: 0 .55rem; font-size: .8rem; font-weight: 700; margin-left: .25rem;
 }
-.contenedor { max-width: 1040px; margin: 0 auto; padding: 1.5rem; }
-.pie { border-top: 1px solid var(--borde); padding: 1.5rem; text-align: center; color: #667; }
 
-.categorias { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.25rem; }
+.contenedor { max-width: 1080px; margin: 0 auto; padding: 2rem 1.5rem; }
+h1 { font-size: clamp(1.8rem, 3.5vw, 2.6rem); margin: 0 0 1rem; }
+
+.pie {
+  border-top: 4px solid #000; background: var(--papel); padding: 1.25rem;
+  text-align: center; font-size: .9rem;
+}
+
+/* ---------- Categorías ---------- */
+.categorias { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: 1.5rem; }
 .categorias a {
-  border: 1px solid var(--borde); border-radius: 999px; padding: .35rem .9rem;
-  font-size: .9rem; background: var(--suave);
+  border: var(--borde); border-radius: 999px; padding: .35rem .95rem;
+  font-weight: 600; background: var(--papel); box-shadow: var(--sombra-chica);
+  transition: transform .12s ease, box-shadow .12s ease;
 }
-.categorias a.activa { background: var(--acento); color: #fff; border-color: var(--acento); }
+.categorias a:hover { text-decoration: none; transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #000; }
+.categorias a.activa { background: var(--rosa); }
 
+/* ---------- Tarjetas de producto ---------- */
 .rejilla {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 1rem;
+  gap: 1.5rem;
 }
 .tarjeta {
-  border: 1px solid var(--borde); border-radius: 10px; padding: 1rem;
-  display: flex; flex-direction: column; gap: .4rem;
+  background: var(--papel); border: var(--borde); border-radius: 14px;
+  box-shadow: var(--sombra); padding: 1.1rem;
+  display: flex; flex-direction: column; gap: .45rem;
+  transition: transform .12s ease, box-shadow .12s ease;
 }
-.tarjeta .nombre { font-weight: 600; }
-.tarjeta .marca { color: #889; font-size: .8rem; }
-.tarjeta .precio { color: var(--acento); font-weight: 700; font-size: 1.1rem; margin-top: auto; }
+.tarjeta:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 #000; }
+.tarjeta .nombre { font-family: 'Righteous', sans-serif; font-size: 1.1rem; line-height: 1.25; }
+.tarjeta .marca { font-family: 'Poppins', sans-serif; font-size: .8rem; color: #444; font-weight: 500; }
+.tarjeta .precio {
+  margin-top: auto; align-self: flex-start;
+  background: var(--verde); border: 2px solid #000; border-radius: 8px;
+  padding: .2rem .6rem; font-weight: 700;
+}
+
+/* ---------- Botones ---------- */
 .boton {
-  cursor: pointer; border: 0; border-radius: 8px; padding: .55rem .9rem;
-  background: var(--acento); color: #fff; font-size: .95rem;
+  cursor: pointer; font: inherit; font-weight: 700; color: #000;
+  background: var(--rosa); border: var(--borde); border-radius: 10px;
+  padding: .6rem 1rem; box-shadow: var(--sombra-chica);
+  transition: transform .1s ease, box-shadow .1s ease;
 }
-.boton.secundario { background: var(--suave); color: var(--tinta); border: 1px solid var(--borde); }
-.boton:disabled { opacity: .5; cursor: not-allowed; }
+.boton:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #000; text-decoration: none; }
+.boton:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #000; }
+.boton:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: var(--sombra-chica); }
+.boton.secundario { background: var(--papel); }
+.tarjeta .boton { width: 100%; }
 
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: .6rem; border-bottom: 1px solid var(--borde); }
+/* ---------- Tablas, formularios y avisos ---------- */
+table {
+  width: 100%; border-collapse: collapse; background: var(--papel);
+  border: var(--borde); border-radius: 12px; overflow: hidden; box-shadow: var(--sombra);
+}
+th, td { text-align: left; padding: .7rem .8rem; border-bottom: 2px solid #000; }
+th { background: var(--azul); font-family: 'Righteous', sans-serif; font-weight: 400; }
+tfoot th { background: var(--morado); }
 
-.campo { margin-bottom: .75rem; }
-.campo label { display: block; font-size: .85rem; margin-bottom: .2rem; color: #556; }
+.campo { margin-bottom: .9rem; }
+.campo label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: .3rem; }
 .campo input, .campo select {
-  width: 100%; padding: .55rem; border: 1px solid var(--borde); border-radius: 8px;
+  width: 100%; padding: .6rem .7rem; font: inherit; color: #000;
+  background: var(--papel); border: var(--borde); border-radius: 10px;
+  box-shadow: var(--sombra-chica);
 }
-.fila { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
-.aviso { padding: .75rem 1rem; border-radius: 8px; margin: 1rem 0; }
-.aviso.ok { background: #e6f6ef; color: #0a7d5a; }
-.aviso.mal { background: #fdeaea; color: #c0392b; }
+.campo input:focus, .campo select:focus { outline: none; background: #fff7d6; }
+.fila { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
+
+.aviso {
+  padding: .8rem 1rem; border: var(--borde); border-radius: 12px;
+  margin: 1rem 0; box-shadow: var(--sombra-chica); font-weight: 500;
+}
+.aviso.ok { background: var(--verde); }
+.aviso.mal { background: #fca5a5; }
+
+@media (max-width: 640px) {
+  .fila { grid-template-columns: 1fr; }
+  .contenedor { padding: 1.25rem 1rem; }
+}
