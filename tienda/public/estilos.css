@@ -215,3 +215,46 @@ tfoot th { color: var(--texto); font-size: .95rem; }
   .fila { grid-template-columns: 1fr; }
   .contenedor { padding: 1rem; }
 }
+
+/* ---------- Bloques de productos por categoría ---------- */
+.seccion-catalogo { margin-top: 1rem; }
+.bloque-categoria { margin: 0 0 3.5rem; scroll-margin-top: 130px; }
+.bloque-categoria.bloque-oculto { display: none; }
+.titulo-bloque { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.titulo-bloque h2 { font-size: 1.55rem; }
+.titulo-bloque span { color: var(--gris); font-size: .9rem; }
+.producto-layout {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem;
+}
+.producto-bloque { min-width: 0; }
+.producto-bloque.producto-destacado {
+  grid-column: span 2; grid-row: span 2; display: grid;
+  grid-template-columns: 1fr 1fr; align-items: center; gap: 1rem;
+  min-height: 330px; padding: 1.5rem;
+}
+.producto-destacado .tarjeta-imagen { aspect-ratio: 1 / 1; margin: 0; }
+.producto-info { display: flex; flex-direction: column; gap: .35rem; min-width: 0; height: 100%; }
+.producto-destacado .producto-info { justify-content: space-between; }
+.producto-destacado .nombre { font-size: 1.2rem; font-weight: 600; }
+.producto-extra { display: none; }
+.mostrar-todos .producto-extra { display: flex; }
+.todos-productos {
+  border: 0; background: #f1f3f8; color: var(--texto); min-height: 170px;
+  align-items: center; justify-content: center; text-align: center; cursor: pointer;
+  gap: .35rem;
+}
+.todos-productos strong { font-size: 1rem; }
+.todos-productos span { color: var(--gris); font-size: .82rem; }
+.todos-productos:hover { background: #e7eaf2; box-shadow: var(--sombra-alta); }
+.producto-oculto { display: none !important; }
+
+@media (max-width: 960px) {
+  .producto-layout { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .producto-bloque.producto-destacado { grid-column: span 2; }
+}
+@media (max-width: 640px) {
+  .producto-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .producto-bloque.producto-destacado { grid-column: span 2; grid-row: auto; min-height: 260px; }
+  .producto-destacado .nombre { font-size: 1rem; }
+  .titulo-bloque h2 { font-size: 1.25rem; }
+}
