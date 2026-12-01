@@ -89,3 +89,20 @@ jobs:
         working-directory: tienda
         run: npm run build
 
+  verificar-vercel:
+    name: Copias de despliegue sincronizadas
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Regenerar carpetas de Vercel
+        run: python scripts/preparar_vercel.py
+
+      - name: Verificar que no haya diferencias
+        # Si comun.py o pago.py cambiaron sin regenerar las copias, falla aquí.
+        run: git diff --exit-code -- services
+

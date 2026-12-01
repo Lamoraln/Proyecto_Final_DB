@@ -1,4 +1,4 @@
-# DistribuRed
+﻿# DistribuRed
 
 DistribuRed reúne catálogo, compras, inventarios, ventas, identidad y reportes de una
 empresa comercial con tres sedes de venta y un centro de distribución. Cada servicio
@@ -61,7 +61,8 @@ el panel. Cada servicio necesita su archivo `.env` con las conexiones a su base;
 ## Despliegue en Vercel
 
 Son siete proyectos independientes: la tienda y seis servicios de datos. El pago
-simulado va dentro del proyecto de Ventas.
+simulado va dentro del proyecto de Ventas. La tienda se publica en
+<https://distribured.live> (dominio en configuración de DNS).
 
 | Proyecto | Carpeta |
 |---|---|
@@ -73,39 +74,45 @@ simulado va dentro del proyecto de Ventas.
 | `distribured-ventas` | `services/ventas-service/` |
 | `distribured-reportes` | `services/reportes-service/` |
 
-Pasos generales:
+### Integración y despliegue continuo (CI/CD)
 
-1. Preparar las carpetas de los servicios (copia de `comun.py`, punto de entrada
-   `index.py`, `requirements.txt` completo y `.vercelignore`):
+- **Integración (GitHub Actions, `.github/workflows/ci.yml`):** en cada push o pull
+  request a `main` corren las pruebas Python, la capa SQL, el build de la tienda y una
+  verificación que falla si las copias de los servicios quedaron desactualizadas.
+- **Despliegue (integración nativa de Vercel):** cada proyecto está conectado a
+  `main` del repositorio. Un push a `main` publica automáticamente los proyectos cuya
+  carpeta cambió (cada proyecto tiene un filtro `git diff` que omite los demás).
+- Las variables de entorno viven en Vercel, no en el repositorio.
 
-   ```powershell
-   python scripts/preparar_vercel.py
-   ```
+Si alguna vez cambias `services/comun.py` o `services/pago-simulado/pago.py`, regenera
+las copias antes de hacer commit:
 
-   Ejecuta este script cada vez que cambien `services/comun.py` o `services/pago-simulado/pago.py`.
+```powershell
+python scripts/preparar_vercel.py
+```
 
-2. Iniciar sesión en Vercel desde la carpeta de cada proyecto: `npx vercel login`.
+### Configuración inicial (ya realizada)
 
-3. Para cada servicio, vincular la carpeta al proyecto y cargar sus variables de entorno
-   en producción. Los valores salen de los `.env` locales y de `.claves/`; nunca se
-   suben al repositorio:
+1. Crear cada proyecto y cargar sus variables de entorno en producción. Los valores salen
+   de los `.env` locales y de `.claves/`; nunca se suben al repositorio:
 
    | Variable | Servicios que la usan |
    |---|---|
    | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSLMODE` | Los seis servicios de datos |
-   | `JWT_PUBLIC_KEY` | Catálogo, Inventarios, Compras, Ventas, Reportes |
+   | `JWT_PUBLIC_KEY` | Catálogo, Inventarios, Compras, Ventas, Reportes, Identidad |
    | `JWT_PRIVATE_KEY` | Identidad (firma los tokens) |
    | `SECRETO_INTERNO` | Catálogo, Inventarios, Ventas (mismo valor en los tres) |
    | `URL_CATALOGO`, `URL_INVENTARIO` | Ventas; `URL_CATALOGO` también Compras |
+   | `API_BASE`, `PUBLIC_API_BASE` | Tienda: URL del catálogo (generación) y del propio dominio (navegador) |
 
    Las claves JWT se guardan como texto de una sola línea, con `\n` en lugar de saltos de línea.
 
-4. Desplegar cada carpeta con `npx vercel deploy --prod --yes`.
+2. Vincular cada carpeta al proyecto y conectar el repositorio con `npx vercel git connect`.
+   Fijar la carpeta raíz de cada proyecto (por ejemplo `services/catalogo-service` o
+   `tienda`) y activar los despliegues desde Git.
 
-5. Configurar la tienda con las variables `API_BASE` (URL del catálogo, para generar las
-   páginas) y `PUBLIC_API_BASE` (URL de la propia tienda, para el navegador), y desplegar
-   `tienda/`. El archivo `tienda/vercel.json` reenvía `/api/<servicio>/...` a cada proyecto y
-   bloquea las rutas `/api/<servicio>/interno/...`, que solo usan los servicios entre sí.
+3. `tienda/vercel.json` reenvía `/api/<servicio>/...` a cada proyecto y bloquea las rutas
+   `/api/<servicio>/interno/...`, que solo usan los servicios entre sí.
 
 Comprobaciones útiles: `GET /salud` de cada servicio, y un login de prueba en
 `/api/identidad/login` seguido de una consulta protegida con el token devuelto.
@@ -149,7 +156,9 @@ GitHub Actions ejecuta las pruebas Python, la capa SQL y el build de la tienda e
 
 ## Pendientes
 
-- Dominio propio para la tienda: falta conectarlo al proyecto `distribured-tienda`.
+- Dominio `distribured.live`: conectado a la tienda. Falta apuntar los registros DNS en el registrador.
 - Rotar las credenciales de Neon después de la demostración.
 - Usuarios de prueba: `usuarios_prueba.txt` contiene contraseñas en texto plano. Conviene
   retirarlo del repositorio.
+
+
