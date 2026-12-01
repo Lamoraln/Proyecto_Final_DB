@@ -17,12 +17,15 @@ const { titulo, conMenu = false } = Astro.props;
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/brand/favicon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/favicon-180.png" />
     <link rel="stylesheet" href="/estilos.css" />
   </head>
   <body>
     <header class="cabecera-tienda">
       <div class="fila-superior">
-        <a class="marca" href="/">DistribuRed</a>
+        <a class="marca" href="/" aria-label="DistribuRed, ir al inicio"><img class="logo-marca" src="/brand/logo.png" alt="DistribuRed" width="480" height="304" /></a>
         {conMenu && (
           <nav class="menu-categorias" aria-label="Categorías" id="menu-categorias"></nav>
         )}
