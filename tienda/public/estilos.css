@@ -128,3 +128,91 @@ tfoot th { background: var(--morado); }
   .fila { grid-template-columns: 1fr; }
   .contenedor { padding: 1.25rem 1rem; }
 }
+
+/* ---------- Estructura tipo retail (inspirada en tiendas en línea) ---------- */
+.promo {
+  background: var(--naranja); color: #fff; text-align: center;
+  padding: .5rem 1rem; font-size: .92rem; border-bottom: 3px solid #000;
+}
+.promo strong { font-family: 'Righteous', sans-serif; font-weight: 400; }
+
+.cabecera-tienda { background: #000; color: #fff; border-bottom: 4px solid var(--naranja); }
+.fila-superior {
+  display: flex; align-items: center; gap: 1.25rem; padding: .9rem 1.5rem;
+  max-width: 1200px; margin: 0 auto; flex-wrap: wrap;
+}
+.cabecera-tienda .marca { color: #fff; font-size: 1.7rem; }
+.buscador { flex: 1; min-width: 220px; }
+.buscador input {
+  width: 100%; padding: .7rem 1rem; font: inherit; color: #000; background: #fff;
+  border: 3px solid var(--naranja); border-radius: 12px; box-shadow: var(--sombra-chica);
+}
+.buscador input:focus { outline: none; background: #fff7d6; }
+.acciones { display: flex; gap: 1.1rem; align-items: center; font-weight: 600; }
+.accion { color: #fff; }
+.accion:hover { color: var(--verde); text-decoration: underline; }
+.contador {
+  background: var(--naranja); color: #000; border: 2px solid #fff; border-radius: 999px;
+  padding: 0 .55rem; font-size: .8rem; font-weight: 700;
+}
+
+.menu-categorias {
+  display: flex; gap: .4rem; overflow-x: auto; padding: .55rem 1.5rem; background: #fff;
+  color: #000; max-width: 100%; border-top: 1px solid #000; justify-content: center;
+}
+.menu-categorias a {
+  white-space: nowrap; padding: .35rem .8rem; border-radius: 8px; font-weight: 600; font-size: .95rem;
+}
+.menu-categorias a:hover { background: var(--azul); text-decoration: none; }
+.menu-categorias a.activa { background: var(--naranja); color: #fff; }
+
+.banner {
+  display: grid; grid-template-columns: 2fr 1fr; gap: 1.25rem; align-items: stretch;
+  background: #000; color: #fff; border: var(--borde); border-radius: 16px;
+  box-shadow: var(--sombra); padding: 2.2rem 2rem; margin-bottom: 1.5rem;
+}
+.banner h1 { color: #fff; font-size: clamp(1.7rem, 3.4vw, 2.6rem); margin: .3rem 0 .6rem; }
+.banner p { margin: .3rem 0; }
+.banner .boton { display: inline-block; margin-top: 1.2rem; }
+.etiqueta {
+  display: inline-block; background: var(--naranja); color: #fff; font-weight: 700;
+  border: 2px solid #fff; border-radius: 999px; padding: .15rem .7rem; font-size: .85rem;
+}
+.banner-lateral {
+  background: var(--verde); color: #000; border: var(--borde); border-radius: 14px;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; padding: 1rem;
+}
+.banner-lateral .grande { font-family: 'Righteous', sans-serif; font-size: 3.2rem; margin: 0; }
+
+.beneficios {
+  list-style: none; display: flex; flex-wrap: wrap; gap: .75rem; padding: 0; margin: 0 0 1.75rem;
+}
+.pildora {
+  border: var(--borde); border-radius: 999px; padding: .45rem 1rem; background: #fff;
+  box-shadow: var(--sombra-chica); font-weight: 600; font-size: .92rem;
+}
+
+.mosaico {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 1rem;
+  margin-bottom: 2.25rem;
+}
+.cat {
+  display: flex; flex-direction: column; gap: .2rem; padding: 1.1rem; min-height: 96px;
+  border: var(--borde); border-radius: 14px; box-shadow: var(--sombra-chica); color: #000;
+  transition: transform .12s ease, box-shadow .12s ease; min-width: 0;
+}
+.cat:hover { text-decoration: none; transform: translate(-3px, -3px); box-shadow: 7px 7px 0 #000; }
+.cat-nombre { font-family: 'Righteous', sans-serif; font-size: 1.1rem; overflow-wrap: anywhere; }
+.cat-cuenta { font-size: .85rem; font-weight: 500; }
+
+.catalogo { scroll-margin-top: 120px; }
+.encabezado-catalogo {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+  margin-bottom: 1rem; flex-wrap: wrap;
+}
+.encabezado-catalogo h2 { font-size: 1.6rem; margin: 0; }
+.encabezado-catalogo span { font-weight: 500; color: #333; }
+
+:root { --naranja: #f97316; }
+

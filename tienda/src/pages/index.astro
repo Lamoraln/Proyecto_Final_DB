@@ -2,68 +2,131 @@
 import Tienda from '../layouts/Tienda.astro';
 import { api, dinero, type Producto, type Categoria } from '../lib/api';
 
-// Catálogo de la página de inicio, prerenderizado con los datos de la pasarela.
-// El filtro por categoría ocurre en el navegador sobre las tarjetas ya
-// renderizadas, para no depender de renderizado en servidor en el catálogo.
+// Catálogo prerenderizado con los datos de la pasarela. El filtro por
+// categoría y la búsqueda ocurren en el navegador sobre las tarjetas.
 let productos: Producto[] = [];
 let categorias: Categoria[] = [];
 let error: string | null = null;
 try {
-  [productos, categorias] = await Promise.all([
-    api.productos(),
-    api.categorias(),
-  ]);
+  [productos, categorias] = await Promise.all([api.productos(), api.categorias()]);
 } catch (e) {
   error = e instanceof Error ? e.message : 'No se pudo cargar el catálogo.';
 }
+
+// Colores de las tarjetas de categoría, rotando la paleta del tema.
+const COLORES = ['var(--rosa)', 'var(--verde)', 'var(--morado)', 'var(--azul)'];
+const beneficios = [
+  'Envío gratis',
+  'Cambios y devoluciones',
+  'Pago seguro simulado',
+  'Retiro en tiendas',
+];
 ---
-<Tienda titulo="Catálogo">
-  <h1>Catálogo</h1>
+<Tienda titulo="Catálogo" conMenu>
+  <section class="banner" aria-label="Destacados">
+    <div class="banner-texto">
+      <p class="etiqueta">Semana DistribuRed</p>
+      <h1>Tecnología para tu casa y tu oficina</h1>
+      <p>Compra en línea con inventario de nuestras tiendas en Bogotá y Cali, y reabastecimiento desde nuestro centro de distribución.</p>
+      <a class="boton" href="#catalogo">Ver productos</a>
+    </div>
+    <div class="banner-lateral">
+      <p class="grande">{productos.length}</p>
+      <p>productos disponibles</p>
+    </div>
+  </section>
+
+  <ul class="beneficios" aria-label="Beneficios">
+    {beneficios.map((b) => <li class="pildora">{b}</li>)}
+  </ul>
 
   {error && <div class="aviso mal">No se pudo cargar el catálogo: {error}</div>}
 
-  <nav class="categorias">
-    <a href="#" class="activa" data-categoria="todas">Todas</a>
-    {categorias.map((c) => (
-      <a href="#" data-categoria={c.id_categoria}>{c.nombre} ({c.disponibles})</a>
-    ))}
-  </nav>
-
-  <section class="rejilla">
-    {productos.map((p) => (
-      <article class="tarjeta" data-categoria={p.id_categoria}>
-        <span class="nombre">{p.nombre}</span>
-        <span class="marca">{p.marca ?? p.categoria ?? ''}</span>
-        <span class="precio">{dinero(p.precio_lista)}</span>
-        <button
-          class="boton agregar"
-          data-id={p.id_producto}
-          data-nombre={p.nombre}
-          data-precio={p.precio_lista}
-        >Agregar al carrito</button>
-      </article>
+  <section class="mosaico" aria-label="Categorías">
+    {categorias.map((c, i) => (
+      <a class="cat" href="#catalogo" data-categoria={c.id_categoria} style={`background:${COLORES[i % COLORES.length]}`}>
+        <span class="cat-nombre">{c.nombre}</span>
+        <span class="cat-cuenta">{c.disponibles} productos</span>
+      </a>
     ))}
   </section>
 
-  {!error && productos.length === 0 && <p>No hay productos disponibles.</p>}
+  <section id="catalogo" class="catalogo">
+    <div class="encabezado-catalogo">
+      <h2>Todos los productos</h2>
+      <span id="conteo-productos">{productos.length} productos</span>
+    </div>
+    <section class="rejilla">
+      {productos.map((p) => (
+        <article class="tarjeta" data-categoria={p.id_categoria} data-texto={`${p.nombre} ${p.marca ?? ''} ${p.categoria ?? ''}`.toLowerCase()}>
+          <span class="nombre">{p.nombre}</span>
+          <span class="marca">{p.marca ?? p.categoria ?? ''}</span>
+          <span class="precio">{dinero(p.precio_lista)}</span>
+          <button
+            class="boton agregar"
+            data-id={p.id_producto}
+            data-nombre={p.nombre}
+            data-precio={p.precio_lista}
+          >Agregar al carrito</button>
+        </article>
+      ))}
+    </section>
+    {!error && productos.length === 0 && <p>No hay productos disponibles.</p>}
+  </section>
 
   <script>
-    // Filtro por categoría en el cliente: muestra/oculta las tarjetas.
-    const enlaces = document.querySelectorAll<HTMLAnchorElement>('.categorias a');
-    const tarjetas = document.querySelectorAll<HTMLElement>('.tarjeta');
-    enlaces.forEach((enlace) => {
-      enlace.addEventListener('click', (ev) => {
-        ev.preventDefault();
-        const cat = enlace.dataset.categoria;
-        enlaces.forEach((e) => e.classList.remove('activa'));
-        enlace.classList.add('activa');
-        tarjetas.forEach((t) => {
-          t.style.display = cat === 'todas' || t.dataset.categoria === cat ? '' : 'none';
-        });
-      });
-    });
+    const tarjetas = Array.from(document.querySelectorAll<HTMLElement>('.tarjeta'));
+    const conteo = document.getElementById('conteo-productos')!;
+    const buscar = document.getElementById('buscar-producto') as HTMLInputElement;
+    const menu = document.getElementById('menu-categorias');
+    const categorias = Array.from(document.querySelectorAll<HTMLAnchorElement>('.cat'));
 
-    // Agregar al carrito: guarda en localStorage y avisa al contador.
+    let categoriaActiva: string = 'todas';
+
+    function filtrar() {
+      const termino = buscar.value.trim().toLowerCase();
+      let visibles = 0;
+      for (const t of tarjetas) {
+        const okCat = categoriaActiva === 'todas' || t.dataset.categoria === categoriaActiva;
+        const okTexto = !termino || (t.dataset.texto ?? '').includes(termino);
+        const mostrar = okCat && okTexto;
+        t.style.display = mostrar ? '' : 'none';
+        if (mostrar) visibles++;
+      }
+      conteo.textContent = `${visibles} productos`;
+    }
+
+    function marcarMenu() {
+      menu?.querySelectorAll<HTMLAnchorElement>('a').forEach((a) =>
+        a.classList.toggle('activa', a.dataset.categoria === categoriaActiva));
+    }
+
+    // Menú superior con las mismas categorías que el mosaico.
+    if (menu) {
+      const opciones = [{ id: 'todas', nombre: 'Todas' }, ...categorias.map((c) => ({
+        id: c.dataset.categoria ?? 'todas', nombre: c.querySelector('.cat-nombre')?.textContent ?? '',
+      }))];
+      for (const o of opciones) {
+        const a = document.createElement('a');
+        a.href = '#catalogo';
+        a.textContent = o.nombre;
+        a.dataset.categoria = o.id;
+        a.addEventListener('click', () => { categoriaActiva = o.id; filtrar(); marcarMenu(); });
+        menu.appendChild(a);
+      }
+      marcarMenu();
+    }
+
+    // Mosaico de categorías.
+    categorias.forEach((c) => c.addEventListener('click', () => {
+      categoriaActiva = c.dataset.categoria ?? 'todas';
+      filtrar(); marcarMenu();
+    }));
+
+    buscar.addEventListener('input', filtrar);
+    document.getElementById('buscador')?.addEventListener('submit', (e) => e.preventDefault());
+
+    // Agregar al carrito: localStorage y aviso al contador.
     document.querySelectorAll<HTMLButtonElement>('.agregar').forEach((boton) => {
       boton.addEventListener('click', () => {
         const id = Number(boton.dataset.id);

@@ -1,9 +1,13 @@
 ---
-// Layout base de la tienda: cabecera, contenedor y pie comunes.
+// Layout base de la tienda: barra de promoción, cabecera con buscador,
+// menú de categorías, contenedor y pie. Estructura inspirada en tiendas
+// de retail en línea; marca, imágenes y textos son propios de DistribuRed.
 interface Props {
   titulo: string;
+  // Muestra el menú de categorías (la home lo usa; carrito y confirmación no).
+  conMenu?: boolean;
 }
-const { titulo } = Astro.props;
+const { titulo, conMenu = false } = Astro.props;
 ---
 <!doctype html>
 <html lang="es">
@@ -17,21 +21,38 @@ const { titulo } = Astro.props;
     <link rel="stylesheet" href="/estilos.css" />
   </head>
   <body>
-    <header class="cabecera">
-      <a class="marca" href="/">DistribuRed</a>
-      <nav>
-        <a href="/">Catálogo</a>
-        <a href="/carrito" id="enlace-carrito">Carrito <span id="contador-carrito">0</span></a>
-      </nav>
+    <div class="promo">
+      <strong>Envío gratis</strong> en pedidos de la tienda · Pagos simulados para la demostración
+    </div>
+
+    <header class="cabecera-tienda">
+      <div class="fila-superior">
+        <a class="marca" href="/">DistribuRed</a>
+        <form class="buscador" action="/" method="get" role="search" id="buscador">
+          <input type="search" name="q" id="buscar-producto" placeholder="¿Qué buscas hoy?" aria-label="Buscar productos" />
+        </form>
+        <div class="acciones">
+          <a href="/" class="accion">Mi cuenta</a>
+          <a href="/carrito" class="accion" id="enlace-carrito">
+            Mi carrito <span id="contador-carrito" class="contador">0</span>
+          </a>
+        </div>
+      </div>
+      {conMenu && (
+        <nav class="menu-categorias" aria-label="Categorías" id="menu-categorias"></nav>
+      )}
     </header>
+
     <main class="contenedor">
       <slot />
     </main>
+
     <footer class="pie">
-      <small>DistribuRed · Tienda de demostración. Pagos simulados.</small>
+      <small>DistribuRed · Tienda de demostración. Pagos simulados, ningún cobro real.</small>
     </footer>
+
     <script>
-      // Mantiene el contador del carrito sincronizado con localStorage.
+      // Contador del carrito sincronizado con localStorage.
       function pintarContador() {
         try {
           const carrito = JSON.parse(localStorage.getItem('carrito') ?? '[]');
