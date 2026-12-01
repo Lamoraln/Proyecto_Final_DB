@@ -3,8 +3,8 @@
    marca, textos e imágenes son de DistribuRed. */
 
 :root {
-  --acento: #ff6900;
-  --acento-oscuro: #e05a00;
+  --acento: #000000;
+  --acento-oscuro: #333333;
   --texto: #1f1f1f;
   --gris: #6b6b6b;
   --linea: #ececec;
@@ -26,21 +26,15 @@ body {
   line-height: 1.5;
 }
 a { color: inherit; text-decoration: none; }
-a:hover { color: var(--acento); }
+a:hover { color: inherit; }
 h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; margin: 0; }
 
-/* ---------- Barra de promoción ---------- */
-.promo {
-  background: var(--acento); color: #fff; text-align: center;
-  padding: .45rem 1rem; font-size: .85rem;
-}
-.promo strong { font-weight: 600; }
-
+/* El color naranja se reserva para estados hover de navegación. */
 /* ---------- Cabecera ---------- */
-.cabecera-tienda { background: var(--blanco); border-bottom: 1px solid var(--linea); }
+.cabecera-tienda { position: relative; z-index: 60; background: var(--blanco); border-bottom: 1px solid var(--linea); }
 .fila-superior {
   display: flex; align-items: center; gap: 1.5rem; padding: .9rem 1.5rem;
-  max-width: 1200px; margin: 0 auto; flex-wrap: wrap;
+  max-width: 1200px; margin: 0 auto; flex-wrap: nowrap;
 }
 .marca { font-size: 1.35rem; font-weight: 700; color: var(--acento); }
 .marca:hover { color: var(--acento-oscuro); }
@@ -50,22 +44,22 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; margin: 0; }
   background: var(--fondo-suave); border: 1px solid transparent; border-radius: 999px;
 }
 .buscador input:focus { outline: none; border-color: var(--acento); background: var(--blanco); }
-.acciones { display: flex; gap: 1.2rem; align-items: center; font-size: .92rem; font-weight: 500; }
-.accion:hover { color: var(--acento); }
+.acciones { display: flex; gap: 1.2rem; align-items: center; font-size: .92rem; font-weight: 500; white-space: nowrap; }
+.accion:hover { color: #ff6900; }
 .contador {
   display: inline-block; background: var(--acento); color: #fff; border-radius: 999px;
   padding: 0 .5rem; font-size: .75rem; font-weight: 600; margin-left: .2rem;
 }
 
 .menu-categorias {
-  display: flex; gap: 1.6rem; overflow-x: auto; padding: .6rem 1.5rem;
-  max-width: 1200px; margin: 0 auto; justify-content: center;
+  flex: 1; min-width: 0; display: flex; gap: 1.4rem; overflow-x: auto;
+  padding: 0; margin: 0; justify-content: center;
 }
 .menu-categorias a {
   white-space: nowrap; font-size: .92rem; font-weight: 500; padding: .2rem 0;
   border-bottom: 2px solid transparent;
 }
-.menu-categorias a:hover { color: var(--acento); }
+.menu-categorias a:hover { color: #ff6900; }
 .menu-categorias a.activa { color: var(--acento); border-bottom-color: var(--acento); }
 
 /* ---------- Contenedor ---------- */
@@ -109,7 +103,7 @@ h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 1rem; }
   display: flex; flex-direction: column; align-items: center; gap: .6rem; text-align: center;
   font-size: .92rem; font-weight: 500; padding: .5rem;
 }
-.cat:hover { color: var(--acento); }
+.cat:hover { color: #ff6900; }
 .cat-imagen {
   width: 96px; height: 96px; object-fit: cover; border-radius: 50%;
   background: var(--fondo-suave);
@@ -216,7 +210,7 @@ tfoot th { color: var(--texto); font-size: .95rem; }
   .contenedor { padding: 1rem; }
 }
 
-/* ---------- Bloques de productos por categor�a ---------- */
+/* ---------- Bloques de productos por categor�a ---------- */
 .seccion-catalogo { margin-top: 1rem; }
 .bloque-categoria { margin: 0 0 3.5rem; scroll-margin-top: 130px; }
 .bloque-categoria.bloque-oculto { display: none; }
@@ -258,3 +252,127 @@ tfoot th { color: var(--texto); font-size: .95rem; }
   .producto-destacado .nombre { font-size: 1rem; }
   .titulo-bloque h2 { font-size: 1.25rem; }
 }
+
+/* ---------- Slideshow principal ---------- */
+.slideshow {
+  width: 100vw; margin-left: calc(50% - 50vw); margin-top: -1.5rem; margin-bottom: 1.5rem;
+  overflow: hidden; background: #eef1f4;
+}
+.slide {
+  position: relative; width: 100%; aspect-ratio: 1920 / 620; min-height: 320px;
+  overflow: hidden; background: #eef1f4;
+}
+.slide > img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.slide-contenido {
+  position: absolute; z-index: 1; left: clamp(1.5rem, 8vw, 8rem); top: 50%;
+  transform: translateY(-50%); width: min(42%, 540px); color: #161616;
+}
+.slide-contenido h1 { font-size: clamp(1.7rem, 3.4vw, 3rem); line-height: 1.12; margin: .7rem 0; }
+.slide-contenido p { max-width: 440px; margin: 0 0 1.25rem; color: #4d5358; }
+.slide-controles {
+  position: absolute; z-index: 2; inset: auto 1rem 1rem; display: flex;
+  justify-content: center; align-items: center; gap: .8rem;
+}
+.slide-arrow {
+  display: grid; place-items: center; width: 32px; height: 32px; border: 0;
+  border-radius: 50%; background: #000; color: #fff; padding: 0; line-height: 1;
+}
+.slide-arrow svg { display: block; }
+.slide-arrow:disabled { opacity: .5; cursor: default; }
+.slide-progreso { display: flex; align-items: center; gap: .65rem; }
+.slide-progreso .barra {
+  display: block; width: 72px; height: 2px; background: rgba(0,0,0,.38); border-radius: 2px;
+}
+.slide-progreso .barra.activa { background: #000; height: 3px; }
+
+@media (max-width: 640px) {
+  .slideshow { width: 100vw; margin-left: calc(50% - 50vw); margin-top: -1rem; }
+  .slide { aspect-ratio: 750 / 700; min-height: 430px; }
+  .slide-contenido { left: 1.25rem; top: 1.5rem; transform: none; width: 52%; }
+  .slide-contenido h1 { font-size: 1.65rem; }
+  .slide-contenido p { font-size: .8rem; }
+}
+
+/* La cabecera queda ligera; el buscador vive debajo de las categor�as. */
+.fila-superior { justify-content: space-between; }
+.busqueda-catalogo { display: flex; justify-content: center; margin: 1.25rem 0 2rem; }
+.buscador-catalogo { width: min(720px, 100%); flex: none; }
+
+/* El slideshow se mantiene estrictamente monocrom�tico. */
+.slide .etiqueta, .slide .boton { background: #000; color: #fff; }
+.slide .indicador.activo { background: #000; }
+.slide-controles button { background: #000; }
+
+@media (max-width: 800px) {
+  .fila-superior { flex-wrap: wrap; gap: .8rem; }
+  .menu-categorias { order: 3; flex-basis: 100%; justify-content: flex-start; padding-top: .35rem; }
+}
+
+.icono-cabecera {
+  display: grid; place-items: center; width: 34px; height: 34px; min-height: 0;
+  padding: 0; border: 0; border-radius: 50%; background: transparent; color: #000;
+}
+.icono-cabecera:hover { background: #f2f2f2; color: #ff6900; }
+.icono-cabecera svg { display: block; }
+
+/* ---------- Controles del slideshow: solo �conos grises, sin c�rculos ---------- */
+.slide-controles button.slide-arrow {
+  background: transparent; color: #8a8a8a; width: auto; height: auto; padding: 4px;
+  border-radius: 0; box-shadow: none;
+}
+.slide-controles button.slide-arrow:hover:not(:disabled) { color: #000; }
+.slide-controles button.slide-arrow:disabled { opacity: .45; cursor: default; }
+.slide-controles .slide-arrow svg { color: inherit; }
+.slide-progreso .barra { background: rgba(0,0,0,.25); }
+.slide-progreso .barra.activa { background: #8a8a8a; }
+
+/* ---------- Panel de b�squeda deslizable ---------- */
+.panel-busqueda {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 60;
+  background: #fff; overflow: hidden;
+  box-shadow: 0 18px 28px -12px rgba(0, 0, 0, .28), 0 6px 12px -6px rgba(0, 0, 0, .12);
+}
+.panel-busqueda[hidden] { display: none; }
+.panel-interior {
+  max-width: 1200px; margin: 0 auto; padding: 1.25rem 1.5rem 1.5rem;
+  transform: translateY(-100%); transition: transform .28s ease;
+}
+.panel-busqueda.abierto .panel-interior { transform: translateY(0); }
+.campo-busqueda {
+  display: flex; align-items: center; gap: .75rem; max-width: 720px; margin: 0 auto;
+  border: 1px solid #d6d6d6; border-radius: 999px; padding: .55rem 1rem; background: #fff;
+}
+.campo-busqueda:focus-within { border-color: #000; }
+.campo-busqueda input {
+  flex: 1; border: 0; outline: none; background: transparent; font: inherit;
+  font-size: 1.05rem; color: #000; min-width: 0;
+}
+.campo-busqueda .lupa { display: grid; place-items: center; }
+.cerrar-busqueda {
+  display: grid; place-items: center; border: 0; background: transparent; padding: 4px;
+  color: #8a8a8a; cursor: pointer; border-radius: 0;
+}
+.cerrar-busqueda:hover { color: #000; background: transparent; }
+.enlaces-titulo {
+  max-width: 720px; margin: 1.25rem auto .4rem; font-weight: 600; font-size: .9rem; color: #6b6b6b;
+}
+.enlaces-rapidos { list-style: none; margin: 0 auto; padding: 0; max-width: 720px; }
+.enlaces-rapidos li a {
+  display: block; padding: .5rem 0; color: #555; font-size: 1rem; transition: color .12s ease;
+}
+.enlaces-rapidos li a:hover { color: #000; text-decoration: none; }
+
+/* "Todos los productos" dentro del bloque: franja de ancho completo, con el
+   mismo borde y radio que las tarjetas, en lugar de una tarjeta suelta. */
+.producto-layout .todos-productos {
+  grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between;
+  min-height: 0; padding: .95rem 1.25rem; margin: 0; width: 100%;
+  background: #f7f7f7; border: 1px solid var(--linea); border-radius: var(--radio);
+  font: inherit; text-align: left; color: var(--texto); cursor: pointer;
+  box-shadow: none; transform: none;
+}
+.producto-layout .todos-productos:hover { background: #efefef; box-shadow: none; transform: none; color: var(--texto); }
+.producto-layout .todos-productos strong { font-size: 1rem; font-weight: 600; }
+.producto-layout .todos-productos span { color: var(--gris); font-size: .88rem; white-space: nowrap; }
