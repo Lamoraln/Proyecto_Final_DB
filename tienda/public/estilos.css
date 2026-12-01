@@ -3,8 +3,8 @@
    marca, textos e imágenes son de DistribuRed. */
 
 :root {
-  --acento: #ff6900;
-  --acento-oscuro: #e05a00;
+  --acento: #000000;
+  --acento-oscuro: #333333;
   --texto: #1f1f1f;
   --gris: #6b6b6b;
   --linea: #ececec;
@@ -26,16 +26,10 @@ body {
   line-height: 1.5;
 }
 a { color: inherit; text-decoration: none; }
-a:hover { color: var(--acento); }
+a:hover { color: inherit; }
 h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; margin: 0; }
 
-/* ---------- Barra de promoción ---------- */
-.promo {
-  background: var(--acento); color: #fff; text-align: center;
-  padding: .45rem 1rem; font-size: .85rem;
-}
-.promo strong { font-weight: 600; }
-
+/* El color naranja se reserva para estados hover de navegación. */
 /* ---------- Cabecera ---------- */
 .cabecera-tienda { background: var(--blanco); border-bottom: 1px solid var(--linea); }
 .fila-superior {
@@ -51,7 +45,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; margin: 0; }
 }
 .buscador input:focus { outline: none; border-color: var(--acento); background: var(--blanco); }
 .acciones { display: flex; gap: 1.2rem; align-items: center; font-size: .92rem; font-weight: 500; }
-.accion:hover { color: var(--acento); }
+.accion:hover { color: #ff6900; }
 .contador {
   display: inline-block; background: var(--acento); color: #fff; border-radius: 999px;
   padding: 0 .5rem; font-size: .75rem; font-weight: 600; margin-left: .2rem;
@@ -65,7 +59,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; margin: 0; }
   white-space: nowrap; font-size: .92rem; font-weight: 500; padding: .2rem 0;
   border-bottom: 2px solid transparent;
 }
-.menu-categorias a:hover { color: var(--acento); }
+.menu-categorias a:hover { color: #ff6900; }
 .menu-categorias a.activa { color: var(--acento); border-bottom-color: var(--acento); }
 
 /* ---------- Contenedor ---------- */
@@ -109,7 +103,7 @@ h1 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0 0 1rem; }
   display: flex; flex-direction: column; align-items: center; gap: .6rem; text-align: center;
   font-size: .92rem; font-weight: 500; padding: .5rem;
 }
-.cat:hover { color: var(--acento); }
+.cat:hover { color: #ff6900; }
 .cat-imagen {
   width: 96px; height: 96px; object-fit: cover; border-radius: 50%;
   background: var(--fondo-suave);
