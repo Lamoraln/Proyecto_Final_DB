@@ -61,6 +61,12 @@ const bloques = categorias.map((categoria) => ({
     ))}
   </section>
 
+  <div class="busqueda-catalogo">
+    <form class="buscador buscador-catalogo" action="#productos" method="get" role="search" id="buscador">
+      <input type="search" name="q" id="buscar-producto" placeholder="¿Qué buscas hoy?" aria-label="Buscar productos" />
+    </form>
+  </div>
+
   <section id="productos" class="seccion-catalogo">
     <div class="encabezado-seccion">
       <h2>Productos por categoría</h2>

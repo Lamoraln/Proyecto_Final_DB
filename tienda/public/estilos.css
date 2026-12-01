@@ -290,3 +290,13 @@ tfoot th { color: var(--texto); font-size: .95rem; }
   .slide-contenido h1 { font-size: 1.65rem; }
   .slide-contenido p { font-size: .8rem; }
 }
+
+/* La cabecera queda ligera; el buscador vive debajo de las categorías. */
+.fila-superior { justify-content: space-between; }
+.busqueda-catalogo { display: flex; justify-content: center; margin: 1.25rem 0 2rem; }
+.buscador-catalogo { width: min(720px, 100%); flex: none; }
+
+/* El slideshow se mantiene estrictamente monocromático. */
+.slide .etiqueta, .slide .boton { background: #000; color: #fff; }
+.slide .indicador.activo { background: #000; }
+.slide-controles button { background: #000; }
