@@ -19,6 +19,7 @@ import Panel from '../../layouts/Panel.astro';
   </section>
 
   <script>
+    import { escaparHtml } from '../../lib/panel/api';
     import { listarPedidosVenta, fecha, badgeEstado } from '../../lib/panel/operacion';
     import { cargarSedes } from '../../lib/panel/inventario';
     import { dineroCOP } from '../../lib/panel/api';
@@ -53,15 +54,15 @@ import Panel from '../../layouts/Panel.astro';
         listado.innerHTML = visibles.map((p) => {
           const { total, confirmado, saldo } = p.imp;
           const filasProd = p.lineas.map((l: any) =>
-            `<tr><th scope="row">${l.producto}<small>${l.sku}</small></th>` +
+            `<tr><th scope="row">${escaparHtml(l.producto)}<small>${escaparHtml(l.sku)}</small></th>` +
             `<td class="number">${l.cantidad}</td><td class="number">${dineroCOP(l.precioUnitario ?? l.precio_unitario)}</td>` +
             `<td class="number">${dineroCOP((l.precioUnitario ?? l.precio_unitario) * l.cantidad)}</td></tr>`).join('');
           const filasPago = p.pagos.length ? p.pagos.map((pg: any) =>
-            `<tr><th scope="row">${pg.referencia}</th><td>${fecha(pg.fecha)}</td><td>${pg.medio}</td>` +
+            `<tr><th scope="row">${escaparHtml(pg.referencia)}</th><td>${fecha(pg.fecha)}</td><td>${escaparHtml(pg.medio)}</td>` +
             `<td class="number">${dineroCOP(pg.valor)}</td><td>${badgeEstado(pg.estado)}</td></tr>`).join('')
             : '<tr><td colspan="5" class="empty">Sin pagos registrados.</td></tr>';
           return `<details class="traslado"><summary>
-            <span><strong>${p.codigo} · ${p.cliente}</strong><small>${nombreSede(p.sedeId)} · ${fecha(p.fecha)}</small></span>
+            <span><strong>${p.codigo} · ${escaparHtml(p.cliente)}</strong><small>${escaparHtml(nombreSede(p.sedeId))} · ${fecha(p.fecha)}</small></span>
             <span>${badgeEstado(p.estado)} <span class="badge ausente">Total ${dineroCOP(total)}</span></span></summary>
             <p style="padding:0 20px">Pagos confirmados: ${dineroCOP(confirmado)} · Saldo: ${saldo === null ? 'No aplica' : dineroCOP(saldo)}</p>
             <div class="table-wrap"><table><thead><tr><th>Producto</th><th class="number">Cantidad</th>

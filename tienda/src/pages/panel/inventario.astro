@@ -32,6 +32,7 @@ import Panel from '../../layouts/Panel.astro';
   </section>
 
   <script>
+    import { escaparHtml } from '../../lib/panel/api';
     import { cargarSedes, listarInventario, guardarMinimo, clasificar, type FilaInventario } from '../../lib/panel/inventario';
     import { cuandoListo } from '../../lib/panel/sesion';
 
@@ -82,8 +83,8 @@ import Panel from '../../layouts/Panel.astro';
           const clase = clasificar(f);
           const tr = document.createElement('tr');
           tr.innerHTML =
-            `<th scope="row">${f.nombre}<small>${f.sku}</small></th>` +
-            `<td>${f.categoria}</td><td>${f.almacen ?? '—'}</td>` +
+            `<th scope="row">${escaparHtml(f.nombre)}<small>${escaparHtml(f.sku)}</small></th>` +
+            `<td>${escaparHtml(f.categoria)}</td><td>${escaparHtml(f.almacen ?? '—')}</td>` +
             `<td class="number">${f.existencia ?? '—'}</td>` +
             `<td class="number">${f.minimo ?? '—'}</td>` +
             `<td><span class="badge ${clase}">${ETIQUETA[clase]}</span></td><td></td>`;

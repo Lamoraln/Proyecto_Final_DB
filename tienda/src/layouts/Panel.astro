@@ -42,6 +42,8 @@ const { titulo, pagina } = Astro.props;
         sesionActual, permitePantalla, paginaInicio, paginasPorRol, cerrarSesion, marcarListo,
       } from '../lib/panel/sesion';
 
+      import { montarGestion } from '../lib/panel/gestion';
+
       // La pantalla actual llega por un atributo del body (no por define:vars,
       // que convertiría este script en no-módulo y rompería los import).
       const pagina = document.body.dataset.pagina!;
@@ -90,6 +92,7 @@ const { titulo, pagina } = Astro.props;
           main.hidden = false;
         } else {
           marcarListo(cuenta);
+          void montarGestion(main, pagina, cuenta);
           main.hidden = false;
         }
       }

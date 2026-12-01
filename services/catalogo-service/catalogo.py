@@ -4,8 +4,11 @@ import os
 
 from comun import BaseDatos, permitir, servicio, sesion
 
+from gestion import montar_gestion
+
 db = BaseDatos(__file__, "db_catalogo")
 app = servicio("Catálogo y Terceros", db)
+montar_gestion(app, db, "catalogo")
 consultar = db.consultar
 
 

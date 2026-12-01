@@ -10,8 +10,11 @@ from pydantic import BaseModel, Field
 
 from comun import AUDIENCIA, EMISOR, GLOBAL, RAIZ, ROLES, BaseDatos, permitir, servicio
 
+from gestion import montar_gestion
+
 db = BaseDatos(__file__, "db_identidad")
 app = servicio("Identidad y Accesos", db)
+montar_gestion(app, db, "identidad")
 hasher = PasswordHasher()
 # También verificamos un hash cuando el usuario no existe.
 hash_inexistente = hasher.hash("usuario-inexistente")
@@ -27,7 +30,7 @@ class Credenciales(BaseModel):
 @app.post("/api/identidad/login")
 def login(datos: Credenciales, respuesta: Response):
     usuarios = db.consultar("""
-        SELECT u.id_usuario, u.password_hash, u.rol, u.estado,
+        SELECT u.id_usuario, u.id_empleado, u.password_hash, u.rol, u.estado,
                e.id_sede, e.nombre_completo, e.estado AS estado_empleado
         FROM identidad.usuarios u
         JOIN identidad.empleados e USING (id_empleado)
@@ -57,6 +60,7 @@ def login(datos: Credenciales, respuesta: Response):
         raise HTTPException(503, "Falta la clave de firma de Identidad.") from error
     # Los demás servicios usan el rol y la sede del token para validar permisos.
     token = jwt.encode({
+        "empleado": usuario.get("id_empleado"),
         "sub": str(usuario["id_usuario"]), "rol": usuario["rol"], "sede": usuario["id_sede"],
         "exp": vence, "iat": ahora, "iss": EMISOR, "aud": AUDIENCIA,
     }, privada, algorithm="EdDSA")

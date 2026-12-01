@@ -18,13 +18,13 @@ _origenes = [o.strip() for o in os.getenv(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_origenes,
-    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["authorization", "content-type"],
 )
 
 
 @app.api_route("/api/{servicio}", methods=["GET"])
-@app.api_route("/api/{servicio}/{recurso:path}", methods=["GET", "POST", "PATCH"])
+@app.api_route("/api/{servicio}/{recurso:path}", methods=["GET", "POST", "PATCH", "DELETE"])
 async def api(servicio: str, request: Request, recurso: str = ""):
     puerto = PUERTOS.get(servicio)
     if puerto is None or not re.fullmatch(r"[a-zA-Z0-9_/-]*", recurso):

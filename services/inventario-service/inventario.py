@@ -5,8 +5,11 @@ from pydantic import BaseModel, Field
 
 from comun import BaseDatos, GLOBAL, almacenes_autorizados, permitir, servicio
 
+from gestion import montar_gestion
+
 db = BaseDatos(__file__, "db_inventario")
 app = servicio("Inventarios y Transferencias", db)
+montar_gestion(app, db, "inventarios")
 lectura = permitir(*GLOBAL, "RESP_INVENTARIO")
 escritura = permitir("ADMINISTRADOR", "RESP_INVENTARIO")
 

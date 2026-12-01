@@ -2,8 +2,11 @@ from fastapi import Depends
 
 from comun import BaseDatos, GLOBAL, almacenes_autorizados, permitir, servicio
 
+from gestion import montar_gestion
+
 db = BaseDatos(__file__, "db_compras")
 app = servicio("Compras y Abastecimiento", db)
+montar_gestion(app, db, "compras")
 lectura = permitir(*GLOBAL, "RESP_COMPRAS")
 
 

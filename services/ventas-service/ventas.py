@@ -17,9 +17,11 @@ except ImportError:
     from pathlib import Path as _Path
     sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "pago-simulado"))
     import pago as pasarela_pago
+from gestion import montar_gestion
 
 db = BaseDatos(__file__, "db_ventas")
 app = servicio("Ventas y Pagos", db)
+montar_gestion(app, db, "ventas")
 lectura = permitir(*GLOBAL, "VENDEDOR")
 
 
