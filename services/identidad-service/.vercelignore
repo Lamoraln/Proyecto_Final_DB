@@ -1,0 +1,7 @@
+.env
+.env.*
+.claves/
+.venv/
+__pycache__/
+*.log
+tests/

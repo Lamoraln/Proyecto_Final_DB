@@ -91,6 +91,10 @@ class Sesion:
 
 
 def clave_publica():
+    # En Vercel la clave llega en una variable de entorno; en local, desde archivo.
+    pem = os.getenv("JWT_PUBLIC_KEY")
+    if pem:
+        return pem.replace("\\n", "\n").encode()
     return Path(os.getenv("JWT_PUBLIC_KEY_FILE", RAIZ / ".claves/publica.pem")).read_bytes()
 
 

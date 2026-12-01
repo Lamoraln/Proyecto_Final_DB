@@ -8,6 +8,16 @@ from pydantic import BaseModel, Field
 
 from comun import BaseDatos, GLOBAL, permitir, servicio
 
+# El pago simulado vive en el mismo proyecto de Vercel: se importa en proceso.
+# En local, si no hay copia junto al servicio, se usa la carpeta pago-simulado.
+try:
+    import pago as pasarela_pago
+except ImportError:
+    import sys
+    from pathlib import Path as _Path
+    sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "pago-simulado"))
+    import pago as pasarela_pago
+
 db = BaseDatos(__file__, "db_ventas")
 app = servicio("Ventas y Pagos", db)
 lectura = permitir(*GLOBAL, "VENDEDOR")
@@ -24,7 +34,6 @@ lectura = permitir(*GLOBAL, "VENDEDOR")
 CFG = db.config
 URL_CATALOGO = (CFG.get("URL_CATALOGO") or "http://127.0.0.1:8001").rstrip("/")
 URL_INVENTARIO = (CFG.get("URL_INVENTARIO") or "http://127.0.0.1:8002").rstrip("/")
-URL_PAGO = (CFG.get("URL_PAGO") or "http://127.0.0.1:8007").rstrip("/")
 SECRETO = CFG.get("SECRETO_INTERNO") or os.getenv("SECRETO_INTERNO")
 # Empleado "vendedor de tienda" por sede (id_empleado NOT NULL en el pedido).
 EMPLEADO_POR_SEDE = {1: 1, 2: 6, 3: 11, 4: 16}
@@ -193,14 +202,12 @@ def _resolver_cliente(datos: DatosCliente, ciudad, direccion) -> int:
 
 
 def _autorizar_pago(clave, valor, tarjeta: Tarjeta) -> dict:
-    r = httpx.post(f"{URL_PAGO}/api/pago/autorizar",
-                   json={"clave_idempotencia": clave, "valor": valor,
-                         "moneda": "COP", "tarjeta": tarjeta.model_dump()},
-                   timeout=10, trust_env=False)
-    if r.status_code == 422:
-        raise HTTPException(422, "Los datos de la tarjeta no son válidos.")
-    r.raise_for_status()
-    return r.json()
+    # Llamada en proceso al pago simulado (sin HTTP).
+    solicitud = pasarela_pago.SolicitudPago(
+        clave_idempotencia=clave, valor=valor, moneda="COP",
+        tarjeta=pasarela_pago.Tarjeta(**tarjeta.model_dump()),
+    )
+    return pasarela_pago.autorizar(solicitud)
 
 
 def _precios(ids: list[int]) -> dict[int, float]:

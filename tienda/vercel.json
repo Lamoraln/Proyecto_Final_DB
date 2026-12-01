@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/api/:servicio/interno/:resto*", "destination": "/no-existe" },
+    { "source": "/api/catalogo/:resto*", "destination": "https://distribured-catalogo.vercel.app/api/catalogo/:resto*" },
+    { "source": "/api/inventarios/:resto*", "destination": "https://distribured-inventario.vercel.app/api/inventarios/:resto*" },
+    { "source": "/api/identidad/:resto*", "destination": "https://distribured-identidad.vercel.app/api/identidad/:resto*" },
+    { "source": "/api/compras/:resto*", "destination": "https://distribured-compras.vercel.app/api/compras/:resto*" },
+    { "source": "/api/ventas/:resto*", "destination": "https://distribured-ventas.vercel.app/api/ventas/:resto*" },
+    { "source": "/api/reportes/:resto*", "destination": "https://distribured-reportes.vercel.app/api/reportes/:resto*" }
+  ]
+}

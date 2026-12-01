@@ -48,7 +48,11 @@ def login(datos: Credenciales, respuesta: Response):
     ahora = datetime.now(timezone.utc)
     vence = ahora + timedelta(minutes=30)
     try:
-        privada = Path(os.getenv("JWT_PRIVATE_KEY_FILE", RAIZ / ".claves/privada.pem")).read_bytes()
+        pem = os.getenv("JWT_PRIVATE_KEY")
+        if pem:
+            privada = pem.replace("\\n", "\n").encode()
+        else:
+            privada = Path(os.getenv("JWT_PRIVATE_KEY_FILE", RAIZ / ".claves/privada.pem")).read_bytes()
     except OSError as error:
         raise HTTPException(503, "Falta la clave de firma de Identidad.") from error
     # Los demás servicios usan el rol y la sede del token para validar permisos.
