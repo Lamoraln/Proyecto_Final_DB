@@ -24,6 +24,9 @@ const { titulo, conMenu = false } = Astro.props;
     <header class="cabecera-tienda">
       <div class="fila-superior">
         <a class="marca" href="/">DistribuRed</a>
+        {conMenu && (
+          <nav class="menu-categorias" aria-label="Categorías" id="menu-categorias"></nav>
+        )}
         <div class="acciones">
           <a href="/" class="accion">Mi cuenta</a>
           <a href="/carrito" class="accion" id="enlace-carrito">
@@ -31,9 +34,6 @@ const { titulo, conMenu = false } = Astro.props;
           </a>
         </div>
       </div>
-      {conMenu && (
-        <nav class="menu-categorias" aria-label="Categorías" id="menu-categorias"></nav>
-      )}
     </header>
 
     <main class="contenedor">

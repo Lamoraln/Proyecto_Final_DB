@@ -34,7 +34,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; margin: 0; }
 .cabecera-tienda { background: var(--blanco); border-bottom: 1px solid var(--linea); }
 .fila-superior {
   display: flex; align-items: center; gap: 1.5rem; padding: .9rem 1.5rem;
-  max-width: 1200px; margin: 0 auto; flex-wrap: wrap;
+  max-width: 1200px; margin: 0 auto; flex-wrap: nowrap;
 }
 .marca { font-size: 1.35rem; font-weight: 700; color: var(--acento); }
 .marca:hover { color: var(--acento-oscuro); }
@@ -44,7 +44,7 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; margin: 0; }
   background: var(--fondo-suave); border: 1px solid transparent; border-radius: 999px;
 }
 .buscador input:focus { outline: none; border-color: var(--acento); background: var(--blanco); }
-.acciones { display: flex; gap: 1.2rem; align-items: center; font-size: .92rem; font-weight: 500; }
+.acciones { display: flex; gap: 1.2rem; align-items: center; font-size: .92rem; font-weight: 500; white-space: nowrap; }
 .accion:hover { color: #ff6900; }
 .contador {
   display: inline-block; background: var(--acento); color: #fff; border-radius: 999px;
@@ -52,8 +52,8 @@ h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; margin: 0; }
 }
 
 .menu-categorias {
-  display: flex; gap: 1.6rem; overflow-x: auto; padding: .6rem 1.5rem;
-  max-width: 1200px; margin: 0 auto; justify-content: center;
+  flex: 1; min-width: 0; display: flex; gap: 1.4rem; overflow-x: auto;
+  padding: 0; margin: 0; justify-content: center;
 }
 .menu-categorias a {
   white-space: nowrap; font-size: .92rem; font-weight: 500; padding: .2rem 0;
@@ -291,12 +291,17 @@ tfoot th { color: var(--texto); font-size: .95rem; }
   .slide-contenido p { font-size: .8rem; }
 }
 
-/* La cabecera queda ligera; el buscador vive debajo de las categorías. */
+/* La cabecera queda ligera; el buscador vive debajo de las categorï¿½as. */
 .fila-superior { justify-content: space-between; }
 .busqueda-catalogo { display: flex; justify-content: center; margin: 1.25rem 0 2rem; }
 .buscador-catalogo { width: min(720px, 100%); flex: none; }
 
-/* El slideshow se mantiene estrictamente monocromático. */
+/* El slideshow se mantiene estrictamente monocromï¿½tico. */
 .slide .etiqueta, .slide .boton { background: #000; color: #fff; }
 .slide .indicador.activo { background: #000; }
 .slide-controles button { background: #000; }
+
+@media (max-width: 800px) {
+  .fila-superior { flex-wrap: wrap; gap: .8rem; }
+  .menu-categorias { order: 3; flex-basis: 100%; justify-content: flex-start; padding-top: .35rem; }
+}
