@@ -62,7 +62,7 @@ el panel. Cada servicio necesita su archivo `.env` con las conexiones a su base;
 
 Son siete proyectos independientes: la tienda y seis servicios de datos. El pago
 simulado va dentro del proyecto de Ventas. La tienda se publica en
-<https://distribured.live> (dominio en configuración de DNS).
+<https://distribured.live>.
 
 | Proyecto | Carpeta |
 |---|---|
@@ -156,9 +156,10 @@ GitHub Actions ejecuta las pruebas Python, la capa SQL y el build de la tienda e
 
 ## Pendientes
 
-- Dominio `distribured.live`: conectado a la tienda. Falta apuntar los registros DNS en el registrador.
+- Dominio `distribured.live`: publicado y verificado en Vercel.
 - Rotar las credenciales de Neon después de la demostración.
 - Usuarios de prueba: `usuarios_prueba.txt` contiene contraseñas en texto plano. Conviene
   retirarlo del repositorio.
+
 
 
