@@ -25,17 +25,21 @@ const bloques = categorias.map((categoria) => ({
 }));
 ---
 <Tienda titulo="Catálogo" conMenu>
-  <section class="banner" aria-label="Destacados">
-    <div>
-      <span class="etiqueta">Tienda en línea</span>
-      <h1>Tecnología para tu casa y tu oficina</h1>
-      <p>Compra con inventario de nuestras sedes en Bogotá y Cali. Si una sede no tiene existencias, la reabastecemos desde el centro de distribución.</p>
-      <a class="boton" href="#productos">Ver productos</a>
-    </div>
-    <div class="banner-lateral">
-      <p class="grande">{productos.length}</p>
-      <p>productos disponibles</p>
-    </div>
+  <section class="slideshow" aria-label="Ofertas destacadas">
+    <article class="slide activo">
+      <img src="/banners/portatil-hero.jpg" alt="Portátil sobre un fondo claro" />
+      <div class="slide-contenido">
+        <span class="etiqueta">Nuevos equipos</span>
+        <h1>Portátiles para trabajar, estudiar y crear</h1>
+        <p>Encuentra tecnología para todos tus proyectos con pago simulado y despacho desde nuestras sedes.</p>
+        <a class="boton" href="#productos">Comprar ahora</a>
+      </div>
+      <div class="slide-controles" aria-label="Controles del slideshow">
+        <button type="button" aria-label="Slide anterior" disabled>‹</button>
+        <span class="indicador activo" aria-label="Slide 1 de 1"></span>
+        <button type="button" aria-label="Slide siguiente" disabled>›</button>
+      </div>
+    </article>
   </section>
 
   <ul class="beneficios" aria-label="Beneficios">
