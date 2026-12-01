@@ -33,10 +33,13 @@ const { titulo, pagina } = Astro.props;
     <div class="workspace">
       <header class="top">
         <span>Operaciones <b>/</b> {titulo}</span>
-        <span class="avatar" aria-hidden="true">DR</span>
+        <button type="button" class="estado-abrir" id="estado-abrir" aria-haspopup="dialog" hidden>
+          <span class="estado-punto" aria-hidden="true"></span> Estado de servicios
+        </button>
       </header>
       <main hidden>
-        <slot />
+        <div class="modulo-vistas" role="group" aria-label="Vista del módulo" hidden></div>
+        <div class="modulo-operacion"><slot /></div>
       </main>
     </div>
 
@@ -46,6 +49,7 @@ const { titulo, pagina } = Astro.props;
       } from '../lib/panel/sesion';
 
       import { montarGestion } from '../lib/panel/gestion';
+      import { montarEstadoServicios } from '../lib/panel/estado';
 
       // La pantalla actual llega por un atributo del body (no por define:vars,
       // que convertiría este script en no-módulo y rompería los import).
@@ -85,6 +89,7 @@ const { titulo, pagina } = Astro.props;
           window.location.replace('/panel/login');
         });
         barra.hidden = false;
+        montarEstadoServicios(document.querySelector<HTMLButtonElement>('#estado-abrir')!);
 
         // Guardia de permiso de la pantalla actual.
         if (!permitePantalla(cuenta, pagina)) {
@@ -94,6 +99,9 @@ const { titulo, pagina } = Astro.props;
             `<p style="padding:0 20px 20px"><a class="enlace-detalle" href="/panel/${paginaInicio(cuenta)}">Volver a mi inicio</a></p></section>`;
           main.hidden = false;
         } else {
+          const vistas = main.querySelector('.modulo-vistas')!;
+          const hero = main.querySelector('.modulo-operacion > .hero');
+          if (hero) main.insertBefore(hero, vistas);
           marcarListo(cuenta);
           void montarGestion(main, pagina, cuenta);
           main.hidden = false;
