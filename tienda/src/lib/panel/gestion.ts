@@ -35,6 +35,9 @@ const opciones: Record<string, string[]> = {
 };
 const rotulo = (nombre: string) => nombre.replaceAll('_', ' ').replace(/^./, (c) => c.toUpperCase());
 
+// Categorías del catálogo (id_categoria → registro), para mostrarlas por nombre.
+let categoriasPorId = new Map<any, any>();
+
 function boton(texto: string, accion: () => void) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -44,6 +47,14 @@ function boton(texto: string, accion: () => void) {
 }
 
 function control(campo: string, recurso: string, original: Registro | undefined) {
+  if (campo === 'id_categoria' && categoriasPorId.size) {
+    const s = document.createElement('select');
+    s.add(new Option('Seleccionar', ''));
+    const categorias = [...categoriasPorId.values()].sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+    for (const categoria of categorias) s.add(new Option(String(categoria.nombre), String(categoria.id_categoria)));
+    s.value = String(original?.[campo] ?? '');
+    return s;
+  }
   const lista = campo === 'estado' ? estados[recurso] ?? ['ACTIVO', 'INACTIVO'] : opciones[campo];
   const actual = original?.[campo];
   if (lista) {
@@ -239,8 +250,6 @@ export async function montarGestion(main: HTMLElement, pagina: string, perfil: P
       let numero = 1;
       let solicitud = 0;
       let datos: Pagina = { filas: [], siguiente: false };
-      // Nombres de categoría para mostrar id_categoria como texto en productos.
-      let nombresCategoria = new Map<any, any>();
 
       function render() {
         const nombre = selector.value;
@@ -278,8 +287,8 @@ export async function montarGestion(main: HTMLElement, pagina: string, perfil: P
                 ? 'disponible' : /^(PENDIENTE|PARCIAL|EN_TRANSITO|SOLICITADA)$/.test(String(valor)) ? 'bajo' : 'ausente');
               insignia.textContent = rotulo(String(valor).toLowerCase());
               celda.append(insignia);
-            } else if (campo === 'id_categoria' && nombresCategoria.has(valor)) {
-              celda.textContent = nombresCategoria.get(valor).nombre;
+            } else if (campo === 'id_categoria' && categoriasPorId.has(valor)) {
+              celda.textContent = categoriasPorId.get(valor).nombre;
             } else {
               celda.textContent = valor === true ? 'Sí' : valor === false ? 'No' : String(valor ?? '—');
             }
@@ -392,7 +401,7 @@ export async function montarGestion(main: HTMLElement, pagina: string, perfil: P
         void cargar();
       });
       buscar.addEventListener('input', render);
-      if (servicio === 'catalogo') nombresCategoria = await indiceCatalogo<any>('categorias', 'id_categoria');
+      if (servicio === 'catalogo') categoriasPorId = await indiceCatalogo<any>('categorias', 'id_categoria');
       panel.replaceChildren(cabecera, barraTienda, aviso, listado, navegacion, dialogo);
       mostrarPublicar();
       preparada = true;
