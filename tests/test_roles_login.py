@@ -72,3 +72,31 @@ def test_todos_los_roles_permitidos_pueden_iniciar_sesion(
     assert perfil["rol"] == rol
     assert perfil["sedes"] == sedes_esperadas
     assert (rol in ROLES_GLOBALES) == (sedes_esperadas is None)
+
+
+@pytest.mark.parametrize(
+    ("estado_usuario", "estado_empleado"),
+    [
+        ("ACTIVO", "ACTIVO"),
+        ("ACTIVA", "ACTIVO"),
+        ("ACTIVO", "ACTIVA"),
+        ("ACTIVA", "ACTIVA"),
+    ],
+)
+def test_login_acepta_todas_las_combinaciones_de_estados_activos(
+    cliente, base_usuarios, claves, estado_usuario, estado_empleado
+):
+    """Comprueba que usuario y empleado puedan usar cualquiera de los estados activos."""
+    base_usuarios["estado"] = estado_usuario
+    base_usuarios["estado_empleado"] = estado_empleado
+
+    respuesta = cliente.post(
+        "/api/identidad/login",
+        json={
+            "usuario": "usuario_prueba",
+            "contrasena": "clave-prueba-roles-2026",
+        },
+    )
+
+    assert respuesta.status_code == 200
+    assert respuesta.json()["perfil"]["rol"] == "VENDEDOR"
