@@ -1,1 +1,0 @@
-Las cuentas activas se consultan en identidad.usuarios. Para asignar una contraseña web, usa configurar_identidad.py contrasena NOMBRE_USUARIO. El script solicita la contraseña de forma interactiva.
