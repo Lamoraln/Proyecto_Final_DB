@@ -143,9 +143,29 @@ SELECT s.id_sede,
      JOIN reportes.src_catalogo_clientes c ON c.id_cliente = pv.id_cliente
   WHERE pv.estado::text = 'PENDIENTE'::text;
 
+-- El reporte de ausencias consulta las sedes remotas mediante dblink.
+-- La función usa el mapeo del propietario y expone solo una consulta fija.
+CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA public;
+
+CREATE OR REPLACE FUNCTION reportes.sedes_para_ausencias()
+RETURNS TABLE (id_sede integer, nombre varchar(100))
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $func$
+  SELECT s.id_sede, s.nombre
+  FROM public.dblink(
+    'distribured_catalogo',
+    'SELECT id_sede, nombre FROM catalogo.sedes'
+  ) AS s(id_sede integer, nombre varchar(100));
+$func$;
+
+REVOKE ALL ON FUNCTION reportes.sedes_para_ausencias() FROM PUBLIC;
+
+GRANT EXECUTE ON FUNCTION reportes.sedes_para_ausencias() TO rol_administrador, rol_gerencia, rol_auditor, rol_resp_inventario, rol_resp_compras, rol_vendedor;
+
 CREATE OR REPLACE VIEW reportes.vista_productos_sin_inventario AS
-SELECT p.id_producto,p.sku,p.nombre AS nombre_producto,p.estado,s.id_sede,s.nombre AS nombre_sede
-FROM reportes.src_catalogo_productos p CROSS JOIN reportes.src_catalogo_sedes s
+SELECT p.id_producto,p.sku,p.nombre AS nombre_producto,p.estado,s.id_sede,s.nombre::varchar(100) AS nombre_sede
+FROM reportes.src_catalogo_productos p CROSS JOIN reportes.sedes_para_ausencias() s
 WHERE p.estado='ACTIVO' AND NOT EXISTS (
     SELECT 1 FROM reportes.src_inventarios_inventarios i
     WHERE i.id_producto=p.id_producto AND i.id_sede=s.id_sede
