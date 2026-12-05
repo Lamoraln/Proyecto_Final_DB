@@ -5,8 +5,7 @@
 1. Crea y activa un entorno virtual en la raíz del proyecto. En Windows, si ya
    tienes `venv`, usa `.\venv\Scripts\python.exe` como intérprete de los comandos.
    Instala las dependencias con `python -m pip install -r requirements.txt`.
-2. Copia cada `services/<carpeta>/.env` a `.env` dentro de su propia
-   carpeta y completa `DB_HOST`, `DB_USER` y `DB_PASSWORD` con los de la
+2. Crea un archivo `.env` en la carpeta de cada servicio y completa `DB_HOST`, `DB_USER` y `DB_PASSWORD` con los de la
    instancia correspondiente. Si conservaste `.env` de Catálogo e Inventarios,
    mantenlos y completa las demás conexiones. En Neon usa SSL y el host de
    cada proyecto. La instalación de tablas y reportes se documenta en
@@ -80,8 +79,7 @@ operativas apagadas.
   de su alcance responde `403`. Los cambios de mínimo aplican únicamente a
   registros existentes y están deshabilitados por defecto.
 - Las pantallas consultan datos reales. Reportes permite explorar las diez
-  vistas obligatorias. La carga o modificación de compras, ventas,
-  transferencias y devoluciones se realiza con la capa SQL del proyecto.
+  vistas obligatorias. La sección Gestionar registros permite operaciones de escritura en los módulos y sedes autorizados según la matriz de este manual.
 - La aplicación se ejecuta en loopback para la demostración. Los tokens
   duran 30 minutos y caducan por tiempo. Cerrar sesión limpia el navegador.
   Cambios de rol y desactivaciones se reflejan en un nuevo inicio de sesión.

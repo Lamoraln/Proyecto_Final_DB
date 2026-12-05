@@ -1,4 +1,5 @@
 ﻿---
+export const prerender = false;
 import Tienda from '../layouts/Tienda.astro';
 import { api, dinero, type Producto, type Categoria } from '../lib/api';
 import { imagenCategoria } from '../lib/imagenes';
@@ -79,7 +80,8 @@ const bloques = categorias.map((categoria) => ({
   <section id="productos" class="seccion-catalogo">
     <div class="encabezado-seccion">
       <h2>Productos por categoría</h2>
-      <span id="conteo-productos">{productos.length} productos</span>
+      <label class="presupuesto">Precio máximo (COP) <input type="number" id="presupuesto" min="0" step="1000" placeholder="Sin límite" /></label>
+      <span aria-live="polite" id="conteo-productos">{productos.length} productos</span>
     </div>
     <p id="sin-resultados" class="aviso" hidden>No encontramos productos para esa búsqueda.</p>
 
@@ -96,6 +98,7 @@ const bloques = categorias.map((categoria) => ({
               <article
                 class:list={["tarjeta", "producto-bloque", { "producto-destacado": indice === 0, "producto-extra": indice >= 5 }]}
                 data-categoria={p.id_categoria}
+                data-precio={p.precio_lista}
                 data-texto={`${p.nombre} ${p.marca ?? ''} ${p.categoria ?? ''}`.toLowerCase()}
               >
                 {imagenCategoria(p.categoria) && (
@@ -138,7 +141,7 @@ const bloques = categorias.map((categoria) => ({
     const botonPausa = document.getElementById('pausar-slideshow') as HTMLButtonElement | null;
     anterior?.appendChild(ArrowLeft({ size: 18, color: 'currentColor' }));
     siguiente?.appendChild(ArrowRight({ size: 18, color: 'currentColor' }));
-    let pausado = false;
+    let pausado = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function pintarPausa() {
       if (!pausa || !botonPausa) return;
       pausa.replaceChildren((pausado ? Play : Pause)({ size: 18, color: 'currentColor' }));
@@ -178,17 +181,24 @@ const bloques = categorias.map((categoria) => ({
       nombre: c.querySelector('.cat-nombre')?.textContent ?? '',
     }));
 
+    const presupuesto = document.querySelector<HTMLInputElement>('#presupuesto')!;
+    const normalizar = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    presupuesto.addEventListener('input', actualizarBusqueda);
     function actualizarBusqueda() {
-      const termino = buscar.value.trim().toLowerCase();
+      const termino = normalizar(buscar.value.trim());
+      const limite = presupuesto.valueAsNumber;
+      const filtrando = Boolean(termino) || Number.isFinite(limite);
       let visibles = 0;
       for (const bloque of bloques) {
         const productosBloque = Array.from(bloque.querySelectorAll<HTMLElement>('.producto-bloque'));
         let visiblesBloque = 0;
         for (const producto of productosBloque) {
-          const coincide = !termino || (producto.dataset.texto ?? '').includes(termino);
+          const coincide = normalizar(producto.dataset.texto ?? '').includes(termino)
+            && (!Number.isFinite(limite) || Number(producto.dataset.precio) <= limite);
           producto.classList.toggle('producto-oculto', !coincide);
           if (coincide) visiblesBloque++;
         }
+        bloque.classList.toggle('filtrando', filtrando);
         bloque.classList.toggle('bloque-oculto', visiblesBloque === 0);
         visibles += visiblesBloque;
       }

@@ -202,3 +202,8 @@ small{display:block;color:var(--muted);font-weight:400}
   .estado-lista li { align-items: flex-start; }
   .estado-abrir { text-align: left; }
 }
+
+.deficit { font-variant-numeric: tabular-nums; }
+.deficit[data-alerta="true"] { display: inline-block; min-width: 2.2em; text-align: center; padding: .18em .5em; color: #81350e; background: #ffebd1; border-radius: .5rem; }
+.hero:has(#sede) { padding:clamp(1rem,3vw,2.25rem); border-radius:1rem; background:linear-gradient(105deg,#123832,#19594d); color:#fff; }
+.hero:has(#sede) p, .hero:has(#sede) label { color:#dbede7; }

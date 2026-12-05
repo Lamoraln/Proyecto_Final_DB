@@ -1,6 +1,22 @@
 # Resultados verificados de DistribuRed
 
-## Datos y distribución
+## Verificación de entrega · 4 de diciembre de 2026 (Bogotá)
+
+Se consultaron las seis bases compartidas y los cinco servidores foráneos de Reportes.
+El catálogo registra 81 productos, 5 categorías, 10 proveedores, 106 clientes y 4 sedes.
+Identidad cuenta con 21 empleados, Compras con 60 órdenes e Inventarios con 320 filas.
+Ventas tiene 302 pedidos con actividad en cinco meses. El consolidado devuelve cuatro
+sedes, 16.453 unidades y 1.269.990.000 COP. Inventario y ventas coinciden con sus
+fuentes por separado en cada sede. Los cuatro controles de referencias distribuidas
+devolvieron cero incumplimientos.
+
+Filas obtenidas al ejecutar las consultas 01 a 20 en orden:
+
+`320, 38, 4, 64, 24, 100, 30, 300, 30, 3, 10, 46, 14, 1, 101, 80, 80, 80, 15, 4`.
+
+Las tablas siguientes conservan las mediciones anteriores como referencia reproducible.
+
+## Datos y distribución de la auditoría anterior
 
 Resultados de la auditoría en las seis instancias Neon del proyecto. Las
 consultas de conteo se ejecutaron contra sus bases propietarias.

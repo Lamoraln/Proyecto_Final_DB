@@ -15,6 +15,7 @@ import Panel from '../../layouts/Panel.astro';
       <label class="search">Buscar <input id="buscar" type="search" placeholder="Nombre o SKU" /></label>
       <label>Estado <select id="estado">
         <option value="">Todos</option>
+        <option value="reponer">Prioridad de reposición</option>
         <option value="disponible">Disponible</option>
         <option value="bajo">Bajo mínimo</option>
         <option value="agotado">Agotado</option>
@@ -25,7 +26,7 @@ import Panel from '../../layouts/Panel.astro';
     <div class="table-wrap">
       <table>
         <thead><tr><th>Producto</th><th>Categoría</th><th>Almacén</th>
-          <th class="number">Existencia</th><th class="number">Mínimo</th><th>Estado</th><th></th></tr></thead>
+          <th class="number">Existencia</th><th class="number">Mínimo</th><th class="number">Faltan para el mínimo</th><th>Estado</th><th></th></tr></thead>
         <tbody id="filas"></tbody>
       </table>
     </div>
@@ -65,18 +66,23 @@ import Panel from '../../layouts/Panel.astro';
           `<div class="card"><span><i class="dot ${k}"></i>${ETIQUETA[k]}</span><strong>${cont[k]}</strong></div>`).join('');
       }
 
+      function faltante(f: FilaInventario) {
+        return f.minimo === null || f.existencia === null ? null : Math.max(0, f.minimo - f.existencia);
+      }
+
       function pintar() {
         const termino = buscar.value.trim().toLocaleLowerCase('es-CO');
         const filtroEstado = estado.value;
         const visibles = filas.filter((f) => {
           const coincide = (f.nombre + ' ' + f.sku).toLocaleLowerCase('es-CO').includes(termino);
-          return coincide && (!filtroEstado || clasificar(f) === filtroEstado);
+          return coincide && (!filtroEstado || clasificar(f) === filtroEstado || (filtroEstado === 'reponer' && (faltante(f) ?? 0) > 0));
         });
+        if (filtroEstado === 'reponer') visibles.sort((a, b) => (faltante(b) ?? 0) - (faltante(a) ?? 0));
         document.getElementById('conteo')!.textContent = `${visibles.length} de ${filas.length} productos`;
         const cuerpo = document.getElementById('filas')!;
         cuerpo.innerHTML = '';
         if (visibles.length === 0) {
-          cuerpo.innerHTML = '<tr><td colspan="7" class="empty">No hay productos para este filtro.</td></tr>';
+          cuerpo.innerHTML = '<tr><td colspan="8" class="empty">No hay productos para este filtro.</td></tr>';
           return;
         }
         for (const f of visibles) {
@@ -87,7 +93,7 @@ import Panel from '../../layouts/Panel.astro';
             `<td>${escaparHtml(f.categoria)}</td><td>${escaparHtml(f.almacen ?? '—')}</td>` +
             `<td class="number">${f.existencia ?? '—'}</td>` +
             `<td class="number">${f.minimo ?? '—'}</td>` +
-            `<td><span class="badge ${clase}">${ETIQUETA[clase]}</span></td><td></td>`;
+            `<td class="number"><strong class="deficit" data-alerta="${(faltante(f) ?? 0) > 0}">${faltante(f) ?? '—'}</strong></td><td><span class="badge ${clase}">${ETIQUETA[clase]}</span></td><td></td>`;
           if (f.editable) {
             const boton = document.createElement('button');
             boton.textContent = 'Editar';
@@ -116,6 +122,9 @@ import Panel from '../../layouts/Panel.astro';
 
       async function cargar() {
         const mio = ++carga;
+        filas = [];
+        kpis();
+        pintar();
         document.getElementById('conteo')!.textContent = 'Cargando…';
         try {
           const datos = await listarInventario(Number(selSede.value));
