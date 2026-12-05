@@ -46,7 +46,6 @@ import Tienda from '../layouts/Tienda.astro';
         const productos = p.lineas.map((l: any) => `#${l.id_producto} ×${l.cantidad}`).join(', ');
         const fila = document.createElement('tr');
         fila.innerHTML = `<td>${p.id_pedido}</td><td>${nombreSede(p.id_sede)}</td>` +
-          `<td>${Number(p.id_empleado) || '—'}</td><td>${productos}</td><td>${dinero(p.subtotal)}</td>`;
         cuerpo.appendChild(fila);
       });
     }

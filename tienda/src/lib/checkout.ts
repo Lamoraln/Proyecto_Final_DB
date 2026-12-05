@@ -79,7 +79,7 @@ function validar(): string | null {
   if (!req('documento')) return 'Escribe el documento.';
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(req('correo'))) return 'Escribe un correo válido.';
   if (!req('direccion')) return 'Escribe la dirección de entrega.';
-  if (!valor('sede-venta') || !valor('vendedor')) return 'Selecciona una sede y un vendedor disponibles.';
+  if (!valor('sede-venta')) return 'Selecciona una sede de venta.';
   if (valor('modalidad') === 'PARCIAL' && !(Number(valor('abono')) > 0)) return 'Indica un abono mayor a cero.';
   if (valor('modalidad') === 'PENDIENTE') return null;
   if (req('numero').replace(/[ -]/g, '').length < 13) return 'El número de tarjeta es muy corto.';
@@ -109,7 +109,6 @@ async function enviar() {
     direccion_entrega: val('direccion'),
     items: carrito.map((i) => ({ id_producto: i.id_producto, cantidad: i.cantidad })),
     id_sede: Number(val('sede-venta')),
-    id_empleado: Number(val('vendedor')),
     modalidad,
     abono: modalidad === 'PARCIAL' ? val('abono') : null,
     tarjeta: modalidad === 'PENDIENTE' ? null : {
@@ -154,37 +153,34 @@ function valor(id: string) {
   return (document.getElementById(id) as HTMLInputElement | HTMLSelectElement).value;
 }
 
-async function cargarOpciones(vendedores = false) {
+async function cargarOpciones() {
   const sede = document.querySelector<HTMLSelectElement>('#sede-venta')!;
-  const empleado = document.querySelector<HTMLSelectElement>('#vendedor')!;
   const ciudad = valor('ciudad');
-  const sedeElegida = sede.value;
-  const destino = vendedores ? empleado : sede;
-  if (!vendedores) sede.replaceChildren(new Option('Selecciona una sede', ''));
-  empleado.replaceChildren(new Option('Selecciona un vendedor', ''));
-  if (!ciudad || (vendedores && !sedeElegida)) return;
-  const params = new URLSearchParams({ ciudad });
-  if (vendedores) params.set('id_sede', sedeElegida);
-  const vigente = () => valor('ciudad') === ciudad && (!vendedores || sede.value === sedeElegida);
+
+  sede.replaceChildren(new Option('Selecciona una sede', ''));
+  if (!ciudad) return;
+
   try {
-    const r = await fetch(`${BASE_NAVEGADOR}/api/ventas/checkout/opciones?${params}`);
-    if (!r.ok) throw new Error();
-    const datos = await r.json();
-    if (!vigente()) return;
-    if (vendedores) {
-      for (const v of datos.vendedores) empleado.add(new Option(`${v.nombre} · #${v.id_empleado}`, v.id_empleado));
-    } else {
-      for (const s of datos.sedes) sede.add(new Option(s.sede, s.id_sede));
+    const params = new URLSearchParams({ ciudad });
+    const respuesta = await fetch(`${BASE_NAVEGADOR}/api/ventas/checkout/opciones?${params}`);
+    if (!respuesta.ok) throw new Error();
+
+    const { sedes } = await respuesta.json();
+    if (valor('ciudad') !== ciudad) return;
+
+    for (const opcion of sedes) {
+      sede.add(new Option(opcion.sede, String(opcion.id_sede)));
     }
   } catch {
-    if (vigente()) destino.replaceChildren(new Option('Opciones no disponibles. Vuelve a seleccionar.', ''));
+    if (valor('ciudad') === ciudad) {
+      sede.replaceChildren(new Option('No se pudieron cargar las sedes', ''));
+    }
   }
 }
 
 export function pagar() {
   pintar();
   document.getElementById('ciudad')?.addEventListener('change', () => cargarOpciones());
-  document.getElementById('sede-venta')?.addEventListener('change', () => cargarOpciones(true));
   const modalidad = document.getElementById('modalidad')!;
   modalidad.addEventListener('change', () => {
     document.getElementById('campo-abono')!.hidden = valor('modalidad') !== 'PARCIAL';
