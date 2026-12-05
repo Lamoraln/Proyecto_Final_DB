@@ -33,21 +33,27 @@ const bloques = categorias.map((categoria) => ({
         <p>Encuentra tecnología para todos tus proyectos con despacho desde nuestras sedes.</p>
         <a class="boton" href="#productos">Comprar ahora</a>
       </div>
-      <div class="slide-controles" aria-label="Controles del slideshow">
-        <button class="slide-arrow" type="button" aria-label="Slide anterior" disabled>
-          <span id="icono-anterior"></span>
-        </button>
-        <div class="slide-progreso" aria-label="Progreso del slideshow">
-          <span class="barra activa"></span>
-        </div>
-        <button class="slide-arrow" type="button" aria-label="Pausar slideshow" id="pausar-slideshow">
-          <span id="icono-pausa"></span>
-        </button>
-        <button class="slide-arrow" type="button" aria-label="Slide siguiente" disabled>
-          <span id="icono-siguiente"></span>
-        </button>
+    </article>
+    <article class="slide audifonos">
+      <img src="/banners/audifonos-hero.jpg" alt="Audífonos verdes sobre un fondo verde claro" loading="lazy" />
+      <div class="slide-contenido">
+        <h1>Audífonos y accesorios</h1>
+        <p>Encuentra audífonos y accesorios con despacho desde nuestras sedes.</p>
+        <a class="boton" href="#categoria-5">Ver accesorios</a>
       </div>
     </article>
+    <div class="slide-controles" aria-label="Controles del slideshow">
+      <button class="slide-arrow" type="button" aria-label="Slide anterior" id="slide-anterior" disabled>
+        <span id="icono-anterior"></span>
+      </button>
+      <div class="slide-progreso" aria-label="Progreso del slideshow"></div>
+      <button class="slide-arrow" type="button" aria-label="Pausar slideshow" id="pausar-slideshow">
+        <span id="icono-pausa"></span>
+      </button>
+      <button class="slide-arrow" type="button" aria-label="Slide siguiente" id="slide-siguiente" disabled>
+        <span id="icono-siguiente"></span>
+      </button>
+    </div>
   </section>
 
   <ul class="beneficios" aria-label="Beneficios">
@@ -140,6 +146,32 @@ const bloques = categorias.map((categoria) => ({
     }
     pintarPausa();
     botonPausa?.addEventListener('click', () => { pausado = !pausado; pintarPausa(); });
+
+    // Slideshow: cambia de diapositiva cada 6 s, salvo que esté pausado.
+    const diapositivas = Array.from(document.querySelectorAll<HTMLElement>('.slideshow .slide'));
+    const progreso = document.querySelector<HTMLElement>('.slide-progreso');
+    const barras = diapositivas.map(() => {
+      const barra = document.createElement('span');
+      barra.className = 'barra';
+      progreso?.appendChild(barra);
+      return barra;
+    });
+    let diapositiva = 0;
+    function mostrarDiapositiva(indice: number) {
+      diapositiva = (indice + diapositivas.length) % diapositivas.length;
+      diapositivas.forEach((d, i) => d.classList.toggle('activo', i === diapositiva));
+      barras.forEach((b, i) => b.classList.toggle('activa', i === diapositiva));
+    }
+    const anteriorBoton = document.getElementById('slide-anterior') as HTMLButtonElement | null;
+    const siguienteBoton = document.getElementById('slide-siguiente') as HTMLButtonElement | null;
+    if (diapositivas.length > 1) {
+      if (anteriorBoton) anteriorBoton.disabled = false;
+      if (siguienteBoton) siguienteBoton.disabled = false;
+      anteriorBoton?.addEventListener('click', () => mostrarDiapositiva(diapositiva - 1));
+      siguienteBoton?.addEventListener('click', () => mostrarDiapositiva(diapositiva + 1));
+      setInterval(() => { if (!pausado) mostrarDiapositiva(diapositiva + 1); }, 6000);
+    }
+    mostrarDiapositiva(0);
 
     const categorias = mosaico.map((c) => ({
       id: c.dataset.categoria ?? '',

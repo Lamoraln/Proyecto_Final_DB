@@ -180,6 +180,31 @@ export async function montarGestion(main: HTMLElement, pagina: string, perfil: P
       cabecera.append(titulo, etiqueta, buscar, nuevo);
       const aviso = parrafo('registro-aviso');
       aviso.setAttribute('role', 'status');
+      // Publicar: solo para productos del Catálogo. Vuelve a desplegar la tienda.
+      const barraTienda = document.createElement('div');
+      barraTienda.className = 'registro-publicar';
+      const publicar = boton('Publicar en tienda', () => void publicarEnTienda());
+      publicar.className = 'panel-primario';
+      const ayudaPublicar = parrafo('registro-ayuda', 'Los productos activos aparecen en la tienda después de publicar.');
+      const errorPublicar = parrafo('registro-error');
+      errorPublicar.setAttribute('role', 'alert');
+      barraTienda.append(publicar, ayudaPublicar, errorPublicar);
+      const mostrarPublicar = () => {
+        barraTienda.hidden = !(servicio === 'catalogo' && selector.value === 'productos');
+      };
+      async function publicarEnTienda() {
+        errorPublicar.textContent = '';
+        publicar.disabled = true;
+        try {
+          const respuesta = await consultar<{ mensaje: string }>('catalogo/publicar-tienda', { method: 'POST' });
+          aviso.textContent = respuesta.mensaje;
+          // Evita disparar despliegues seguidos.
+          setTimeout(() => { publicar.disabled = false; }, 60_000);
+        } catch (e) {
+          errorPublicar.textContent = mensajeError(e);
+          publicar.disabled = false;
+        }
+      }
       const listado = document.createElement('div');
       listado.className = 'table-wrap registro-tabla';
       const navegacion = document.createElement('div');
@@ -359,10 +384,12 @@ export async function montarGestion(main: HTMLElement, pagina: string, perfil: P
       selector.addEventListener('change', () => {
         numero = 1;
         buscar.value = aviso.textContent = '';
+        mostrarPublicar();
         void cargar();
       });
       buscar.addEventListener('input', render);
-      panel.replaceChildren(cabecera, aviso, listado, navegacion, dialogo);
+      panel.replaceChildren(cabecera, barraTienda, aviso, listado, navegacion, dialogo);
+      mostrarPublicar();
       preparada = true;
       await cargar();
     } catch (e) {

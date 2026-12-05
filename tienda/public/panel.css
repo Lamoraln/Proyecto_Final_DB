@@ -79,6 +79,9 @@ small{display:block;color:var(--muted);font-weight:400}
 #login-mensaje{color:#962842;font-weight:650;min-height:1.2em}
 .aviso{padding:.6rem .9rem;border-radius:8px;margin:12px 20px}
 .aviso.mal{background:#fce6eb;color:#962842}
+.registro-publicar{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:0 20px 14px}
+.registro-ayuda{color:var(--muted);font-size:13px}
+.registro-publicar .registro-error{flex-basis:100%;margin:0}
 @media(max-width:850px){.panel-body{grid-template-columns:1fr}.sidebar{flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px}.sidebar nav{display:flex;flex-wrap:wrap}.sesion-menu{margin:0 0 0 auto}.top{padding:0 16px}main{padding:16px}}
 @media(max-width:550px){.hero{flex-direction:column;gap:12px}.cards{grid-template-columns:repeat(2,1fr)}}
 

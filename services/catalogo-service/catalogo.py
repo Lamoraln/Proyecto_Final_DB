@@ -1,10 +1,12 @@
 from fastapi import Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 import os
+import urllib.error
+import urllib.request
 
 from comun import BaseDatos, permitir, servicio, sesion
 
-from gestion import montar_gestion
+from gestion import ADMIN, RECURSOS, montar_gestion
 
 db = BaseDatos(__file__, "db_catalogo")
 app = servicio("Catálogo y Terceros", db)
@@ -203,3 +205,24 @@ def listar_clientes(_=Depends(permitir("ADMINISTRADOR", "VENDEDOR"))):
         FROM catalogo.clientes
         ORDER BY nombre_completo, id_cliente
     """)
+
+
+# =========================================================================
+# PUBLICAR EN TIENDA: dispara un nuevo despliegue de la tienda (Vercel), que
+# regenera el catálogo estático. La URL del disparador es un secreto y vive en
+# la variable DEPLOY_HOOK_TIENDA; nunca se devuelve al navegador.
+# =========================================================================
+
+@app.post("/api/catalogo/publicar-tienda", status_code=202)
+def publicar_tienda(cuenta=Depends(sesion)):
+    if cuenta.rol not in (ADMIN, RECURSOS["catalogo"]["productos"].rol):
+        raise HTTPException(403, "Tu rol no puede publicar en la tienda.")
+    disparador = os.getenv("DEPLOY_HOOK_TIENDA")
+    if not disparador:
+        raise HTTPException(503, "La publicación en tienda no está configurada.")
+    try:
+        with urllib.request.urlopen(urllib.request.Request(disparador, method="POST"), timeout=10) as respuesta:
+            respuesta.read()
+    except (urllib.error.URLError, TimeoutError) as error:
+        raise HTTPException(502, "No se pudo solicitar la publicación en la tienda.") from error
+    return {"mensaje": "Publicación solicitada. La tienda se actualiza en unos minutos."}
