@@ -425,3 +425,12 @@ tfoot th { color: var(--texto); font-size: .95rem; }
 @media (max-width: 800px) {
   .slide-contenido .boton { border-radius: 6px; padding: .5rem 1rem; }
 }
+
+.filtrando .producto-extra { display: flex; }
+.filtrando .todos-productos { display: none; }
+.encabezado-seccion { flex-wrap: wrap; gap: .8rem; }
+.presupuesto { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; font-weight: 600; }
+.presupuesto input { width: 9rem; padding: .65rem .85rem; border: 1px solid #aeb9c8; border-radius: .7rem; font: inherit; }
+.seccion-catalogo .encabezado-seccion { padding: clamp(.9rem, 2vw, 1.6rem); border: 1px solid #d4e1df; border-radius: 1rem; background: linear-gradient(115deg,#eaf4ef,#f8fafc); color:#19392c; }
+.seccion-catalogo .encabezado-seccion h2 { margin:0; flex:1 1 14rem; }
+.seccion-catalogo :focus-visible { outline:3px solid #19745b; outline-offset:3px; }

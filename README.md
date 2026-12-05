@@ -50,7 +50,7 @@ terminal, la tienda:
 
 ```powershell
 cd tienda
-npm install
+npm ci
 npm run dev
 ```
 
@@ -126,10 +126,10 @@ como recibida. Si el pago falla después, esa transferencia y el descuento se co
 
 ## La tienda y el panel
 
-- **Tienda (`/`):** catálogo por categorías, búsqueda, carrito, checkout como invitado
+- **Tienda (`/`):** catálogo actualizado por solicitud, búsqueda por nombre y presupuesto, carrito, checkout como invitado
   y pantalla de confirmación con el despacho por sede.
 - **Panel (`/panel`):** inicio de sesión de empleados y pantallas según el rol
-  (inventario, ventas, compras, transferencias, catálogo, identidad, devoluciones y
+  (inventario con prioridades por unidades faltantes, ventas, compras, transferencias, catálogo, identidad, devoluciones y
   resumen multisede). Los permisos se validan en cada servicio con el token firmado.
 
 ## Entrega de Bases de Datos
@@ -158,8 +158,7 @@ GitHub Actions ejecuta las pruebas Python, la capa SQL y el build de la tienda e
 
 - Dominio `distribured.live`: publicado y verificado en Vercel.
 - Rotar las credenciales de Neon después de la demostración.
-- Usuarios de prueba: `usuarios_prueba.txt` contiene contraseñas en texto plano. Conviene
-  retirarlo del repositorio.
+- Las contraseñas de demostración que figuraban en versiones anteriores requieren rotación desde Identidad.
 
 
 
