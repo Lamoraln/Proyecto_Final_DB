@@ -43,7 +43,24 @@ try {
     </div>
     <div class="campo"><label>Dirección</label><input id="direccion" /></div>
 
+    <h2>Sede y vendedor</h2>
+    <div class="fila">
+      <div class="campo"><label for="sede-venta">Sede que realiza la venta</label><select id="sede-venta"></select></div>
+      <div class="campo"><label for="vendedor">Empleado vendedor</label><select id="vendedor"></select></div>
+    </div>
+
     <h2>Pago</h2>
+    <div class="fila">
+      <div class="campo"><label for="modalidad">Modalidad</label><select id="modalidad">
+        <option value="TOTAL">Pagar el total</option>
+        <option value="PARCIAL">Abonar y dejar saldo</option>
+        <option value="PENDIENTE">Registrar sin pagar</option>
+      </select></div>
+      <div id="campo-abono" class="campo" hidden><label for="abono">Abono (COP)</label>
+        <input id="abono" type="number" min="0.01" step="0.01" /></div>
+    </div>
+    <p>Los pedidos con saldo quedan pendientes de confirmación. La sede reserva los productos.</p>
+    <div id="tarjeta">
     <p class="aviso ok">Pago protegido. No ingreses datos reales de tarjeta.</p>
     <div class="campo"><label>Número de tarjeta</label><input id="numero" value="4111 1111 1111 1111" /></div>
     <div class="fila">
@@ -55,8 +72,9 @@ try {
       <div class="campo"><label>Año (AAAA)</label><input id="anio" value="2099" /></div>
     </div>
 
-    <div id="mensaje"></div>
-    <p><button id="pagar" class="boton">Pagar</button></p>
+    </div>
+    <div id="mensaje" role="status"></div>
+    <p><button id="pagar" class="boton">Registrar pedido</button></p>
   </section>
 
   <script>

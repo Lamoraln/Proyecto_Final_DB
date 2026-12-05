@@ -16,7 +16,7 @@ import Tienda from '../layouts/Tienda.astro';
 
     <h2>Despacho por sede</h2>
     <table>
-      <thead><tr><th>Pedido</th><th>Sede</th><th>Productos</th><th>Subtotal</th></tr></thead>
+      <thead><tr><th>Pedido</th><th>Sede</th><th>Vendedor</th><th>Productos</th><th>Subtotal</th></tr></thead>
       <tbody id="pedidos"></tbody>
     </table>
 
@@ -36,16 +36,17 @@ import Tienda from '../layouts/Tienda.astro';
     } else {
       const pedido = JSON.parse(crudo);
       detalle.hidden = false;
-      document.getElementById('resumen')!.innerHTML =
-        `Pago aprobado · ${pedido.marca} ****${pedido.ultimos4} · ` +
-        `Total ${dinero(pedido.total)} · Referencia ${pedido.referencia_pago}`;
+      document.getElementById('resumen')!.textContent =
+        `${pedido.estado === 'CONFIRMADO' ? 'Compra confirmada' : 'Pedido pendiente de pago'} · ` +
+        `Total ${dinero(pedido.total)} · Pagado ${dinero(pedido.pagado ?? pedido.total)} · ` +
+        `Saldo ${dinero(pedido.saldo ?? 0)} · Referencia ${pedido.referencia_pago}`;
 
       const cuerpo = document.getElementById('pedidos')!;
       pedido.pedidos.forEach((p: any) => {
         const productos = p.lineas.map((l: any) => `#${l.id_producto} ×${l.cantidad}`).join(', ');
         const fila = document.createElement('tr');
         fila.innerHTML = `<td>${p.id_pedido}</td><td>${nombreSede(p.id_sede)}</td>` +
-          `<td>${productos}</td><td>${dinero(p.subtotal)}</td>`;
+          `<td>${Number(p.id_empleado) || '—'}</td><td>${productos}</td><td>${dinero(p.subtotal)}</td>`;
         cuerpo.appendChild(fila);
       });
     }

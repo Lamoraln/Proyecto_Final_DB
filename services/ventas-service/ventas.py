@@ -1,10 +1,16 @@
+import logging
 import os
+from decimal import Decimal
 import uuid
+from contextlib import nullcontext
 from datetime import datetime, timezone
+from typing import Literal
 
 import httpx
 from fastapi import Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from fastapi.encoders import jsonable_encoder
+from psycopg.types.json import Jsonb
+from pydantic import BaseModel, Field, model_validator
 
 from comun import BaseDatos, GLOBAL, permitir, servicio
 
@@ -28,17 +34,17 @@ lectura = permitir(*GLOBAL, "VENDEDOR")
 # =========================================================================
 # CHECKOUT DE LA TIENDA (público)
 # Orquesta la compra de un cliente invitado sin transacción distribuida:
-# resuelve cliente y cobertura en Catálogo, descuenta stock por sede en
-# Inventarios, autoriza el pago simulado y, solo si aprueba, registra los
-# pedidos. Si el pago se rechaza o falla un paso posterior, compensa el stock.
+# usa Catálogo para la cobertura, Identidad para validar el vendedor e
+# Inventarios para reservar existencias. Registra el pedido y el pago en Ventas.
+# Si el cobro es rechazado o falla la escritura, intenta compensar el stock.
 # =========================================================================
 
+logger = logging.getLogger(__name__)
 CFG = db.config
 URL_CATALOGO = (CFG.get("URL_CATALOGO") or "http://127.0.0.1:8001").rstrip("/")
 URL_INVENTARIO = (CFG.get("URL_INVENTARIO") or "http://127.0.0.1:8002").rstrip("/")
+URL_IDENTIDAD = (CFG.get("URL_IDENTIDAD") or "http://127.0.0.1:8003").rstrip("/")
 SECRETO = CFG.get("SECRETO_INTERNO") or os.getenv("SECRETO_INTERNO")
-# Empleado "vendedor de tienda" por sede (id_empleado NOT NULL en el pedido).
-EMPLEADO_POR_SEDE = {1: 1, 2: 6, 3: 11, 4: 16}
 # Centro de Distribución: no vende al cliente, reabastece a las sedes de venta.
 CD_SEDE = int(CFG.get("CD_SEDE") or 4)
 CD_ALMACEN = int(CFG.get("CD_ALMACEN") or 4)
@@ -73,10 +79,27 @@ class Tarjeta(BaseModel):
 
 class Checkout(BaseModel):
     cliente: DatosCliente
+    solicitud: uuid.UUID | None = None
     ciudad_entrega: str = Field(min_length=1, max_length=50)
     direccion_entrega: str = Field(min_length=1, max_length=150)
     items: list[LineaCompra] = Field(min_length=1)
-    tarjeta: Tarjeta
+    tarjeta: Tarjeta | None = None
+    id_sede: int | None = Field(default=None, gt=0)
+    id_empleado: int | None = Field(default=None, gt=0)
+    modalidad: Literal["TOTAL", "PARCIAL", "PENDIENTE"] = "TOTAL"
+    abono: Decimal | None = Field(default=None, gt=0, max_digits=12, decimal_places=2)
+
+    @model_validator(mode="after")
+    def validar_modalidad(self):
+        if self.id_empleado is not None and self.id_sede is None:
+            raise ValueError("Selecciona la sede antes de elegir el vendedor.")
+        if self.modalidad != "PENDIENTE" and self.tarjeta is None:
+            raise ValueError("El pago simulado requiere una tarjeta de prueba.")
+        if (self.modalidad == "PARCIAL") != (self.abono is not None):
+            raise ValueError("Indica el abono únicamente para un pago parcial.")
+        if len({item.id_producto for item in self.items}) != len(self.items):
+            raise ValueError("Agrupa las cantidades del mismo producto en una sola línea.")
+        return self
 
 
 def _cobertura(ciudad: str) -> list[dict]:
@@ -86,6 +109,36 @@ def _cobertura(ciudad: str) -> list[dict]:
         raise HTTPException(400, "No hay cobertura para la ciudad indicada.")
     r.raise_for_status()
     return r.json()
+
+
+def _sedes_venta(ciudad):
+    sedes = [s for s in _cobertura(ciudad)
+             if s["id_sede"] != CD_SEDE and s.get("tipo_sede", "VENTA") == "VENTA"]
+    if not sedes:
+        raise HTTPException(400, "Ninguna sede de venta cubre la ciudad.")
+    return sedes
+
+
+def _vendedores(id_sede):
+    respuesta = httpx.get(f"{URL_IDENTIDAD}/api/identidad/interno/vendedores",
+                          params={"id_sede": id_sede}, headers=_interno(),
+                          timeout=5, trust_env=False)
+    respuesta.raise_for_status()
+    return respuesta.json()
+
+
+@app.get("/api/ventas/checkout/opciones")
+def opciones_checkout(ciudad: str = Query(min_length=1, max_length=50),
+                      id_sede: int | None = Query(default=None, gt=0)):
+    try:
+        sedes = _sedes_venta(ciudad)
+        if id_sede is None:
+            return {"sedes": sedes}
+        if not any(s["id_sede"] == id_sede for s in sedes):
+            raise HTTPException(422, "La sede no atiende la ciudad de entrega.")
+        return {"vendedores": _vendedores(id_sede)}
+    except httpx.HTTPError as error:
+        raise HTTPException(503, "No se pudieron consultar las opciones de compra.") from error
 
 
 def _existencias(id_sede: int, id_producto: int) -> list[dict]:
@@ -164,15 +217,16 @@ def _reabastecer(id_sede_destino, reabastos) -> int:
 
 def _revertir_reabasto(id_sede_destino, reabastos, id_transferencia):
     try:
-        httpx.post(f"{URL_INVENTARIO}/api/inventarios/interno/revertir-reabasto",
+        respuesta = httpx.post(f"{URL_INVENTARIO}/api/inventarios/interno/revertir-reabasto",
                    params={"id_transferencia": id_transferencia},
                    json={"id_sede_cd": CD_SEDE, "id_almacen_cd": CD_ALMACEN,
                          "id_sede_destino": id_sede_destino,
                          "id_almacen_destino": ALMACEN_POR_SEDE.get(id_sede_destino, id_sede_destino),
                          "lineas": reabastos},
                    headers=_interno(), timeout=10, trust_env=False)
+        respuesta.raise_for_status()
     except httpx.HTTPError:
-        pass
+        logger.error("No se pudo revertir el reabastecimiento %s", id_transferencia)
 
 
 def _descontar(id_sede, lineas):
@@ -188,11 +242,12 @@ def _compensar(descontado):
     # Devuelve a Inventarios todo lo ya descontado (mejor esfuerzo).
     for id_sede, lineas in descontado.items():
         try:
-            httpx.post(f"{URL_INVENTARIO}/api/inventarios/interno/compensar",
+            respuesta = httpx.post(f"{URL_INVENTARIO}/api/inventarios/interno/compensar",
                        json={"id_sede": id_sede, "lineas": lineas},
                        headers=_interno(), timeout=10, trust_env=False)
+            respuesta.raise_for_status()
         except httpx.HTTPError:
-            pass  # Se registra abajo en observaciones del intento.
+            logger.error("No se pudo compensar inventario de la sede %s", id_sede)
 
 
 def _resolver_cliente(datos: DatosCliente, ciudad, direccion) -> int:
@@ -212,11 +267,11 @@ def _autorizar_pago(clave, valor, tarjeta: Tarjeta) -> dict:
     return pasarela_pago.autorizar(solicitud)
 
 
-def _precios(ids: list[int]) -> dict[int, float]:
+def _precios(ids: list[int]) -> dict[int, Decimal]:
     # Precio de lista por producto, desde el catálogo público.
     r = httpx.get(f"{URL_CATALOGO}/api/catalogo/tienda/productos", timeout=10, trust_env=False)
     r.raise_for_status()
-    catalogo = {p["id_producto"]: float(p["precio_lista"]) for p in r.json()}
+    catalogo = {p["id_producto"]: Decimal(str(p["precio_lista"])) for p in r.json()}
     faltan = [i for i in ids if i not in catalogo]
     if faltan:
         raise HTTPException(400, f"Productos no disponibles: {faltan}.")
@@ -225,10 +280,52 @@ def _precios(ids: list[int]) -> dict[int, float]:
 
 @app.post("/api/ventas/checkout")
 def checkout(datos: Checkout):
-    precios = _precios([it.id_producto for it in datos.items])
-    cobertura = _cobertura(datos.ciudad_entrega)
-    plan, reabastos = _asignar_sedes(datos.items, cobertura)
-    sede_principal = cobertura[0]["id_sede"]
+    if datos.solicitud is None:
+        return _procesar_checkout(datos)
+    with db.conexion() as conexion:
+        bloqueo = conexion.execute(
+            "SELECT pg_try_advisory_xact_lock(hashtextextended(%s, 0)) AS disponible",
+            (f"checkout:{datos.solicitud}",),
+        ).fetchone()
+        if not bloqueo["disponible"]:
+            raise HTTPException(409, "Esta solicitud se está procesando. Vuelve a consultar en unos segundos.")
+        anterior = conexion.execute(
+            "SELECT respuesta FROM ventas.checkout_solicitudes WHERE id_solicitud=%s",
+            (datos.solicitud,),
+        ).fetchone()
+        if anterior:
+            return anterior["respuesta"]
+        return _procesar_checkout(datos, conexion)
+
+
+def _procesar_checkout(datos: Checkout, conexion=None):
+    try:
+        precios = _precios([it.id_producto for it in datos.items])
+        cobertura = _sedes_venta(datos.ciudad_entrega)
+        if datos.id_sede is not None:
+            cobertura = [s for s in cobertura if s["id_sede"] == datos.id_sede]
+            if not cobertura:
+                raise HTTPException(422, "La sede no atiende la ciudad de entrega.")
+        if datos.modalidad != "TOTAL" and datos.id_sede is None:
+            raise HTTPException(422, "Selecciona una sede para registrar un saldo pendiente.")
+        plan, reabastos = _asignar_sedes(datos.items, cobertura)
+        for sede, info in plan.items():
+            vendedores = _vendedores(sede)
+            vendedor = next((v for v in vendedores if datos.id_empleado is None
+                             or v["id_empleado"] == datos.id_empleado), None)
+            if vendedor is None:
+                raise HTTPException(422, "El vendedor debe estar activo y pertenecer a la sede.")
+            info["id_empleado"] = vendedor["id_empleado"]
+        sede_principal = cobertura[0]["id_sede"]
+        total = sum(Decimal(str(precios[it.id_producto])) * it.cantidad for it in datos.items)
+        valor_pago = {"TOTAL": total, "PARCIAL": datos.abono, "PENDIENTE": Decimal("0")}[datos.modalidad]
+        if datos.modalidad == "PARCIAL" and valor_pago >= total:
+            raise HTTPException(422, "El abono debe ser menor que el total de la compra.")
+        id_cliente = _resolver_cliente(datos.cliente, datos.ciudad_entrega,
+                                       datos.direccion_entrega)
+    except httpx.HTTPError as error:
+        logger.warning("No se pudo preparar el checkout: %s", type(error).__name__)
+        raise HTTPException(503, "No se pudo conectar con un servicio de la compra.") from error
 
     # 0) Si falta stock en las sedes de venta, traerlo del CD por transferencia.
     id_transf = None
@@ -258,83 +355,91 @@ def checkout(datos: Checkout):
         compensar_todo(descontado)
         raise HTTPException(503, "Inventarios no está disponible.") from error
 
-    # 2) Autorizar el pago una sola vez por el total del pedido.
-    total = sum(precios[it.id_producto] * it.cantidad for it in datos.items)
+    # La compra pendiente reserva existencias y deja el importe por cobrar.
     clave = f"checkout-{uuid.uuid4().hex}"
     try:
-        pago = _autorizar_pago(clave, total, datos.tarjeta)
-    except HTTPException:
+        pago = (_autorizar_pago(clave, float(valor_pago), datos.tarjeta) if valor_pago else
+                {"estado": "PENDIENTE", "referencia": clave})
+    except Exception:
         compensar_todo(descontado)
         raise
-    except httpx.HTTPError as error:
-        compensar_todo(descontado)
-        raise HTTPException(503, "El pago no está disponible.") from error
 
-    if pago["estado"] != "APROBADO":
+    if valor_pago and pago["estado"] != "APROBADO":
         compensar_todo(descontado)
         return {"estado": "RECHAZADO", "motivo": pago.get("motivo"),
                 "referencia_pago": pago["referencia"]}
 
-    # 3) Pago aprobado: registrar cliente y los pedidos por sede.
+    estado = "CONFIRMADO" if valor_pago == total and pago["estado"] == "APROBADO" else "PENDIENTE"
     try:
-        id_cliente = _resolver_cliente(datos.cliente, datos.ciudad_entrega,
-                                       datos.direccion_entrega)
-        pedidos = _registrar_pedidos(datos, plan, precios, id_cliente, pago)
+        with (nullcontext(conexion) if conexion is not None else db.conexion()) as transaccion:
+            pedidos = _registrar_pedidos(datos, plan, precios, id_cliente, pago, estado, valor_pago, transaccion)
+            respuesta = {"estado": estado, "referencia_pago": pago["referencia"],
+                         "marca": pago.get("marca"), "ultimos4": pago.get("ultimos4"),
+                         "total": float(total), "pagado": float(valor_pago),
+                         "saldo": float(total - valor_pago), "pedidos": pedidos,
+                         "reabastecimiento": id_transf}
+            if datos.solicitud is not None:
+                transaccion.execute(
+                    "INSERT INTO ventas.checkout_solicitudes (id_solicitud, respuesta) VALUES (%s, %s)",
+                    (datos.solicitud, Jsonb(jsonable_encoder(respuesta))),
+                )
+                transaccion.commit()
+    except HTTPException:
+        compensar_todo(descontado)
+        raise
     except Exception as error:
         compensar_todo(descontado)
+        logger.error("No se pudo persistir checkout (%s)", type(error).__name__)
         raise HTTPException(500, "No se pudo registrar el pedido.") from error
 
-    return {"estado": "CONFIRMADO", "referencia_pago": pago["referencia"],
-            "marca": pago["marca"], "ultimos4": pago["ultimos4"],
-            "total": total, "id_cliente": id_cliente, "pedidos": pedidos,
-            "reabastecimiento": id_transf}
+    return respuesta
 
 
-def _registrar_pedidos(datos, plan, precios, id_cliente, pago):
-    # Un pedido por sede que despacha. Todos se escriben en db_ventas, así que
-    # van en una sola transacción local; el id_pedido se asigna por sede.
+def _registrar_pedidos(datos, plan, precios, id_cliente, pago, estado, valor_pago, conexion):
+    # Los pedidos, sus líneas y los pagos se confirman en una sola transacción de Ventas.
     resultado = []
     ahora = datetime.now(timezone.utc)
-    with db.conexion() as conexion:
-        for id_sede, info in plan.items():
-            lineas = info["lineas"]
-            # Varias entradas pueden referir el mismo producto (stock propio +
-            # reabastecido del CD). Se consolidan para una sola fila de detalle.
-            por_producto: dict[int, int] = {}
-            for l in lineas:
-                por_producto[l["id_producto"]] = por_producto.get(l["id_producto"], 0) + l["cantidad"]
-            siguiente = conexion.execute(
-                "SELECT COALESCE(max(id_pedido), 0) + 1 AS n FROM ventas.pedidos_venta WHERE id_sede = %s",
-                (id_sede,)).fetchone()["n"]
-            subtotal = sum(precios[p] * c for p, c in por_producto.items())
+    for id_sede, info in sorted(plan.items()):
+        conexion.execute("SELECT pg_advisory_xact_lock(447801, %s)", (id_sede,))
+        lineas = info["lineas"]
+        # Varias entradas pueden referir el mismo producto (stock propio +
+        # reabastecido del CD). Se consolidan para una sola fila de detalle.
+        por_producto: dict[int, int] = {}
+        for l in lineas:
+            por_producto[l["id_producto"]] = por_producto.get(l["id_producto"], 0) + l["cantidad"]
+        siguiente = conexion.execute(
+            "SELECT COALESCE(max(id_pedido), 0) + 1 AS n FROM ventas.pedidos_venta WHERE id_sede = %s",
+            (id_sede,)).fetchone()["n"]
+        subtotal = sum(precios[p] * c for p, c in por_producto.items())
+        conexion.execute("""
+            INSERT INTO ventas.pedidos_venta
+                (id_sede, id_pedido, id_almacen, id_cliente, id_empleado,
+                 fecha_pedido, estado, total_registrado, canal,
+                 ciudad_entrega, direccion_entrega)
+            VALUES (%(sede)s, %(ped)s, %(alm)s, %(cli)s, %(emp)s, %(fecha)s,
+                    %(estado)s, %(total)s, 'TIENDA', %(ciudad)s, %(dir)s)
+        """, {"sede": id_sede, "ped": siguiente, "alm": info["id_almacen"],
+              "cli": id_cliente, "emp": info["id_empleado"], "estado": estado,
+              "fecha": ahora, "total": subtotal,
+              "ciudad": datos.ciudad_entrega, "dir": datos.direccion_entrega})
+        for id_producto, cantidad in por_producto.items():
             conexion.execute("""
-                INSERT INTO ventas.pedidos_venta
-                    (id_sede, id_pedido, id_almacen, id_cliente, id_empleado,
-                     fecha_pedido, estado, total_registrado, canal,
-                     ciudad_entrega, direccion_entrega)
-                VALUES (%(sede)s, %(ped)s, %(alm)s, %(cli)s, %(emp)s, %(fecha)s,
-                        'CONFIRMADO', %(total)s, 'TIENDA', %(ciudad)s, %(dir)s)
-            """, {"sede": id_sede, "ped": siguiente, "alm": info["id_almacen"],
-                  "cli": id_cliente, "emp": EMPLEADO_POR_SEDE.get(id_sede, 1),
-                  "fecha": ahora, "total": subtotal,
-                  "ciudad": datos.ciudad_entrega, "dir": datos.direccion_entrega})
-            for id_producto, cantidad in por_producto.items():
-                conexion.execute("""
-                    INSERT INTO ventas.detalle_pedido
-                        (id_sede, id_pedido, id_producto, cantidad, precio_unitario)
-                    VALUES (%s, %s, %s, %s, %s)
-                """, (id_sede, siguiente, id_producto, cantidad, precios[id_producto]))
-            conexion.execute("""
-                INSERT INTO ventas.pagos
-                    (id_sede, id_pedido, referencia_pago, fecha_pago, valor,
-                     medio_pago, estado)
-                VALUES (%s, %s, %s, %s, %s, 'TARJETA', 'CONFIRMADO')
-            """, (id_sede, siguiente, f"{pago['referencia']}-S{id_sede}", ahora,
-                  subtotal))
-            resultado.append({"id_sede": id_sede, "id_pedido": siguiente,
-                              "subtotal": subtotal,
-                              "lineas": [{"id_producto": p, "cantidad": c}
-                                         for p, c in por_producto.items()]})
+                INSERT INTO ventas.detalle_pedido
+                    (id_sede, id_pedido, id_producto, cantidad, precio_unitario)
+                VALUES (%s, %s, %s, %s, %s)
+            """, (id_sede, siguiente, id_producto, cantidad, precios[id_producto]))
+        conexion.execute("""
+            INSERT INTO ventas.pagos
+                (id_sede, id_pedido, referencia_pago, fecha_pago, valor,
+                 medio_pago, estado)
+            VALUES (%s, %s, %s, %s, %s, 'TARJETA', %s)
+        """, (id_sede, siguiente, f"{pago['referencia']}-S{id_sede}", ahora,
+              valor_pago if datos.modalidad == "PARCIAL" else subtotal,
+              "PENDIENTE" if datos.modalidad == "PENDIENTE" else "CONFIRMADO"))
+        resultado.append({"id_sede": id_sede, "id_pedido": siguiente,
+                          "subtotal": subtotal, "id_empleado": info["id_empleado"],
+                          "lineas": [{"id_producto": p, "cantidad": c}
+                                     for p, c in por_producto.items()]})
     return resultado
 
 

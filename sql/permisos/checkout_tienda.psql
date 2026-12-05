@@ -1,0 +1,11 @@
+-- Ejecutar como propietario en cada base, con el DB_USER de su servicio.
+BEGIN;
+SELECT format('GRANT SELECT ON catalogo.cobertura_zona TO %I', :'cuenta')
+WHERE :'servicio'='catalogo' \gexec
+SELECT format('GRANT INSERT (canal, ciudad_entrega, direccion_entrega) ON ventas.pedidos_venta TO %I', :'cuenta')
+WHERE :'servicio'='ventas' \gexec
+SELECT format('GRANT USAGE ON SEQUENCE ventas.pagos_id_pago_seq TO %I', :'cuenta')
+WHERE :'servicio'='ventas' \gexec
+SELECT format('GRANT SELECT, INSERT ON ventas.checkout_solicitudes TO %I', :'cuenta')
+WHERE :'servicio'='ventas' \gexec
+COMMIT;

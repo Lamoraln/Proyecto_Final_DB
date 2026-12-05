@@ -162,3 +162,42 @@ GitHub Actions ejecuta las pruebas Python, la capa SQL y el build de la tienda e
 
 
 
+
+### Checkout con sede, vendedor y saldo
+
+La tienda muestra las sedes activas con cobertura para la ciudad. El cliente
+elige una sede de venta y un vendedor activo de esa sede. Identidad devuelve
+el primer nombre y el identificador comercial interno. El centro de distribución
+puede reabastecer a la sede elegida.
+
+- **Total:** la tarjeta de prueba confirma el pago y el pedido si se aprueba.
+- **Abono:** guarda el importe confirmado y deja el pedido pendiente por el saldo.
+- **Pendiente:** registra el pedido y un pago pendiente por el total. Las
+  existencias se descuentan del disponible para reservar la compra.
+
+En el panel de Ventas, usa **Gestionar registros → Pagos** para confirmar un
+pago pendiente completo o registrar el saldo de un pedido abonado. El pedido
+se confirma al completar el total. Ventas verifica el saldo dentro de la
+transacción y conserva sede, almacén, cliente y empleado en el pedido.
+
+Antes de publicar, configura `URL_IDENTIDAD` en Ventas con la URL base directa
+de Identidad y `SECRETO_INTERNO` con el mismo valor en Identidad, Ventas,
+Catálogo e Inventarios. En local, Ventas usa `http://127.0.0.1:8003` por defecto.
+Aplica `sql/permisos/gestion_panel.psql` según el manual, las migraciones
+`sql/migraciones/entrega_pedidos.sql` y `sql/migraciones/checkout_solicitudes.sql`
+en Ventas y los permisos adicionales
+de `sql/permisos/checkout_tienda.psql` con el `DB_USER` de Catálogo y de Ventas.
+
+```text
+psql -d db_catalogo -v ON_ERROR_STOP=1 -v servicio=catalogo -v cuenta=USUARIO_API -f sql/permisos/checkout_tienda.psql
+psql -d db_ventas -v ON_ERROR_STOP=1 -f sql/migraciones/checkout_solicitudes.sql
+psql -d db_ventas -v ON_ERROR_STOP=1 -v servicio=ventas -v cuenta=USUARIO_API -f sql/permisos/checkout_tienda.psql
+```
+
+El cobro es simulado. El descuento de inventario y la escritura en Ventas
+ocurren en instancias distintas. El flujo intenta compensar existencias ante un
+rechazo o error y debe verificarse con cuentas de servicio en el despliegue.
+
+Los reintentos con el mismo identificador recuperan la confirmación almacenada
+en Ventas. Los pedidos pendientes reservan stock hasta su liquidación. Esta
+versión no libera reservas por vencimiento automáticamente.
