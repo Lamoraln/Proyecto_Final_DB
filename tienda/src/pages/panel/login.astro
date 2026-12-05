@@ -1,6 +1,8 @@
 ---
 // Acceso del panel de gestión (empleados). Emite la sesión con Identidad y la
 // guarda en sessionStorage; luego redirige a la página de inicio del rol.
+// Estilo alineado con la tienda (estilos.css): Inter, blanco y negro, naranja
+// solo en hover de navegación. Los estilos viven aquí para no afectar el panel.
 ---
 <!doctype html>
 <html lang="es">
@@ -8,26 +10,39 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Acceso · DistribuRed</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/brand/favicon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/brand/favicon-180.png" />
-    <link rel="stylesheet" href="/panel.css" />
   </head>
-  <body class="panel-body login">
-    <section class="login-panel">
-      <h1>DistribuRed</h1>
-      <p>Panel de gestión. Ingresa con tu cuenta de empleado.</p>
+  <body>
+    <main class="tarjeta-acceso">
+      <a class="marca" href="/" aria-label="DistribuRed, ir a la tienda">
+        <img src="/brand/logo.png" alt="DistribuRed" width="480" height="304" />
+      </a>
+
+      <header class="encabezado">
+        <h1>Iniciar sesión</h1>
+        <p>Panel de gestión. Ingresa con tu cuenta de empleado.</p>
+      </header>
+
       <form id="login-form">
-        <label>Usuario
+        <label class="campo">
+          <span>Usuario</span>
           <input id="usuario" maxlength="50" autocomplete="username" required />
         </label>
-        <label>Contraseña
+        <label class="campo">
+          <span>Contraseña</span>
           <input id="contrasena" type="password" maxlength="256" autocomplete="current-password" required />
         </label>
         <button type="submit" id="entrar">Entrar</button>
-        <p id="login-mensaje" role="alert"></p>
+        <p id="login-mensaje" class="mensaje" role="alert"></p>
       </form>
-    </section>
+
+      <p class="pie"><a href="/">Volver a la tienda</a></p>
+    </main>
 
     <script>
       import { consultar } from '../../lib/panel/api';
@@ -60,3 +75,89 @@
     </script>
   </body>
 </html>
+
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    box-sizing: border-box;
+    background: #f5f5f5;
+    color: #1f1f1f;
+    font: 15px/1.5 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+
+  .tarjeta-acceso {
+    width: min(400px, 100%);
+    display: grid;
+    gap: 1.5rem;
+    padding: 2.25rem 2rem 1.75rem;
+    background: #fff;
+    border: 1px solid #ececec;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .10);
+    box-sizing: border-box;
+  }
+
+  .marca { display: flex; justify-content: center; }
+  .marca img { display: block; height: 46px; width: auto; }
+
+  .encabezado { display: grid; gap: .35rem; text-align: center; }
+  h1 { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; }
+  .encabezado p { margin: 0; color: #6b6b6b; font-size: .92rem; }
+
+  form { display: grid; gap: .95rem; }
+
+  .campo { display: grid; gap: .35rem; }
+  .campo span { font-size: .85rem; font-weight: 500; color: #6b6b6b; }
+  .campo input {
+    box-sizing: border-box;
+    width: 100%;
+    padding: .65rem .8rem;
+    font: inherit;
+    color: #1f1f1f;
+    background: #fff;
+    border: 1px solid #d6d6d6;
+    border-radius: 8px;
+  }
+  .campo input:focus { outline: none; border-color: #000; }
+
+  button[type='submit'] {
+    box-sizing: border-box;
+    margin-top: .4rem;
+    width: 100%;
+    padding: .7rem 1.4rem;
+    font: inherit;
+    font-size: .95rem;
+    font-weight: 600;
+    color: #fff;
+    background: #000;
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .15s ease;
+  }
+  button[type='submit']:hover:not(:disabled) { background: #333; }
+  button[type='submit']:disabled { opacity: .5; cursor: not-allowed; }
+
+  :focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+
+  .mensaje {
+    min-height: 1.2em;
+    margin: 0;
+    color: #962842;
+    font-size: .9rem;
+    font-weight: 500;
+    text-align: center;
+  }
+
+  .pie { margin: 0; text-align: center; font-size: .85rem; color: #6b6b6b; }
+  .pie a { color: #1f1f1f; font-weight: 500; }
+  .pie a:hover { color: #ff6900; }
+
+  @media (max-width: 480px) {
+    .tarjeta-acceso { padding: 1.75rem 1.25rem 1.5rem; }
+  }
+</style>
