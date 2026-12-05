@@ -50,6 +50,9 @@
 
       const form = document.getElementById('login-form') as HTMLFormElement;
       const mensaje = document.getElementById('login-mensaje')!;
+      if (new URLSearchParams(window.location.search).get('motivo') === 'inactividad') {
+        mensaje.textContent = 'Tu sesión se cerró por inactividad. Ingresa de nuevo.';
+      }
       const boton = document.getElementById('entrar') as HTMLButtonElement;
 
       form.addEventListener('submit', async (ev) => {

@@ -46,6 +46,7 @@ const { titulo, pagina } = Astro.props;
     <script>
       import {
         sesionActual, permitePantalla, paginaInicio, paginasPorRol, cerrarSesion, marcarListo,
+        vigilarInactividad,
       } from '../lib/panel/sesion';
 
       import { montarGestion } from '../lib/panel/gestion';
@@ -89,6 +90,8 @@ const { titulo, pagina } = Astro.props;
           window.location.replace('/panel/login');
         });
         barra.hidden = false;
+        // Sin actividad durante MINUTOS_INACTIVIDAD, cierra la sesión y avisa en el login.
+        vigilarInactividad(() => window.location.replace('/panel/login?motivo=inactividad'));
         montarEstadoServicios(document.querySelector<HTMLButtonElement>('#estado-abrir')!);
 
         // Guardia de permiso de la pantalla actual.

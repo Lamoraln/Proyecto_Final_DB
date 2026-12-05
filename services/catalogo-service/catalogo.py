@@ -226,3 +226,17 @@ def publicar_tienda(cuenta=Depends(sesion)):
     except (urllib.error.URLError, TimeoutError) as error:
         raise HTTPException(502, "No se pudo solicitar la publicación en la tienda.") from error
     return {"mensaje": "Publicación solicitada. La tienda se actualiza en unos minutos."}
+
+
+# Siguiente SKU libre en la serie SKU-NNNN (máximo actual + 1). Solo lectura: el
+# panel lo sugiere al crear un producto y el usuario puede cambiarlo.
+@app.get("/api/catalogo/productos/siguiente-sku")
+def siguiente_sku(cuenta=Depends(sesion)):
+    if cuenta.rol not in (ADMIN, RECURSOS["catalogo"]["productos"].rol):
+        raise HTTPException(403, "Tu rol no puede gestionar productos.")
+    filas = consultar("""
+        SELECT COALESCE(MAX(CAST(SUBSTRING(sku FROM '^SKU-([0-9]+)$') AS INT)), 0) AS mayor
+        FROM catalogo.productos
+        WHERE sku ~ '^SKU-[0-9]+$'
+    """)
+    return {"sku": f"SKU-{int(filas[0]['mayor']) + 1:04d}"}

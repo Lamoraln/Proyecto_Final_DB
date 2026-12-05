@@ -352,6 +352,15 @@ export async function montarGestion(main: HTMLElement, pagina: string, perfil: P
           etiqueta.append(tituloCampo(campo), input);
           return { campo, input, etiqueta, inicial: input.value };
         });
+        if (!registro && nombre === 'productos') {
+          // Sugiere el siguiente SKU libre; el usuario puede cambiarlo.
+          const campoSku = inputs.find((c) => c.campo === 'sku')?.input as HTMLInputElement | undefined;
+          if (campoSku && !campoSku.value) {
+            consultar<{ sku: string }>('catalogo/productos/siguiente-sku')
+              .then((r) => { if (!campoSku.value) campoSku.value = r.sku; })
+              .catch(() => { /* sin sugerencia: el usuario escribe el SKU */ });
+          }
+        }
         const referencia = registro?.nombre ?? registro?.nombre_completo ?? registro?.razon_social ?? clave;
         tituloEditor.textContent = eliminar ? 'Eliminar registro' : registro ? 'Editar registro' : 'Nuevo registro';
         detalleEditor.textContent = eliminar
