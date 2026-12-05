@@ -194,6 +194,7 @@ def montar_gestion(app, db, esquema):
                 actualizar_total(conexion, fila)
             if nombre == "pagos":
                 comprobar_saldo(conexion, fila)
+                confirmar_pedido_tienda(conexion, fila)
             return resultado
 
     @app.post(ruta + "/{nombre}", status_code=201)
@@ -271,7 +272,16 @@ def preparar_venta(conexion, nombre, operacion, fila, valores, cuenta):
     if pedido is None:
         raise HTTPException(422, "Selecciona un pedido existente.")
     if pedido["canal"] == "TIENDA":
-        raise HTTPException(409, "El pedido de tienda se gestiona por su flujo de checkout.")
+        cobro = (nombre == "pagos" and pedido["estado"] == "PENDIENTE"
+                 and valores.get("estado") == "CONFIRMADO"
+                 and (operacion == "INSERT" or (operacion == "UPDATE" and fila["estado"] == "PENDIENTE")))
+        if not cobro:
+            raise HTTPException(409, "En pedidos de tienda solo se pueden registrar cobros pendientes.")
+        if operacion == "INSERT" and conexion.execute("""
+            SELECT 1 FROM ventas.pagos WHERE (id_sede,id_pedido)=(%s,%s) AND estado='PENDIENTE'
+        """, (fila["id_sede"], fila["id_pedido"])).fetchone():
+            raise HTTPException(409, "Confirma el registro de pago pendiente que ya existe.")
+
     if nombre == "pedidos_venta":
         if operacion == "DELETE" and pedido["estado"] not in ("PENDIENTE", "CANCELADO"):
             raise HTTPException(409, "Solo puedes eliminar pedidos pendientes o cancelados.")
@@ -318,3 +328,11 @@ def comprobar_saldo(conexion, fila):
     """, (fila["id_sede"], fila["id_pedido"])).fetchone()
     if excedido["excedido"]:
         raise HTTPException(409, "Los pagos confirmados superarían el total del pedido.")
+
+def confirmar_pedido_tienda(conexion, fila):
+    conexion.execute("""
+        UPDATE ventas.pedidos_venta p SET estado='CONFIRMADO'
+        WHERE (id_sede, id_pedido)=(%s,%s) AND canal='TIENDA' AND estado='PENDIENTE'
+          AND total_registrado = (SELECT sum(valor) FROM ventas.pagos g
+              WHERE (g.id_sede,g.id_pedido)=(p.id_sede,p.id_pedido) AND g.estado='CONFIRMADO')
+    """, (fila["id_sede"], fila["id_pedido"]))

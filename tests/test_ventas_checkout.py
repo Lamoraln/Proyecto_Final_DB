@@ -54,6 +54,7 @@ def escenario(monkeypatch):
         "descontar_falla_en": None,  # id_sede que lanza 409 al descontar
     }
 
+    monkeypatch.setattr(ventas, "_vendedores", lambda sede: [{"id_empleado": sede * 5 + 2}])
     monkeypatch.setattr(ventas, "_precios", lambda ids: estado["precios"])
     monkeypatch.setattr(ventas, "_cobertura", lambda ciudad: estado["cobertura"])
     monkeypatch.setattr(ventas, "_existencias",
@@ -210,3 +211,33 @@ def test_fallo_al_descontar_segunda_sede_compensa_la_primera(cliente, escenario)
 def test_checkout_rechaza_carrito_vacio(cliente, escenario):
     r = cliente.post("/api/ventas/checkout", json=cuerpo([]))
     assert r.status_code == 422
+
+@pytest.mark.parametrize("modalidad,abono,esperado", [
+    ("PENDIENTE", None, 0),
+    ("PARCIAL", "1000.25", 1000.25),
+])
+def test_registra_venta_con_saldo(cliente, escenario, modalidad, abono, esperado):
+    escenario["stock"] = {(1, 1): [{"id_almacen": 1, "existencia": 5}]}
+    datos = cuerpo([{"id_producto": 1, "cantidad": 3}])
+    datos.update(id_sede=1, id_empleado=7, modalidad=modalidad, abono=abono)
+    if modalidad == "PENDIENTE":
+        datos.pop("tarjeta")
+    respuesta = cliente.post("/api/ventas/checkout", json=datos)
+    assert respuesta.status_code == 200
+    resultado = respuesta.json()
+    assert resultado["estado"] == "PENDIENTE"
+    assert resultado["saldo"] == 3000 - esperado
+    assert resultado["pedidos"][0]["id_empleado"] == 7
+    inserciones = escenario["conexion"].inserts
+    encabezado = next(params for sql, params in inserciones if "INSERT INTO ventas.pedidos_venta" in sql)
+    pago = next(params for sql, params in inserciones if "INSERT INTO ventas.pagos" in sql)
+    assert encabezado["estado"] == "PENDIENTE"
+    assert pago[-1] == ("PENDIENTE" if modalidad == "PENDIENTE" else "CONFIRMADO")
+
+
+def test_rechaza_vendedor_ajeno_a_la_sede(cliente, escenario):
+    escenario["stock"] = {(1, 1): [{"id_almacen": 1, "existencia": 5}]}
+    datos = cuerpo([{"id_producto": 1, "cantidad": 3}])
+    datos.update(id_sede=1, id_empleado=12)
+    assert cliente.post("/api/ventas/checkout", json=datos).status_code == 422
+    assert not escenario["descontado"]

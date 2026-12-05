@@ -1,11 +1,12 @@
 import os
+from hmac import compare_digest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from fastapi import Depends, HTTPException, Response
+from fastapi import Depends, Header, HTTPException, Query, Response
 from pydantic import BaseModel, Field
 
 from comun import AUDIENCIA, EMISOR, GLOBAL, RAIZ, ROLES, BaseDatos, permitir, servicio
@@ -90,3 +91,17 @@ def directorio(_=Depends(administrador)):
             ORDER BY a.fecha_hora DESC, a.id_auditoria DESC LIMIT 200
         """),
     }
+
+
+@app.get("/api/identidad/interno/vendedores")
+def vendedores_sede(id_sede: int = Query(gt=0), x_servicio_interno: str = Header(default="")):
+    secreto = db.config.get("SECRETO_INTERNO")
+    if not secreto or not compare_digest(secreto.encode(), x_servicio_interno.encode()):
+        raise HTTPException(403, "Se requiere autorización entre servicios.")
+    return db.consultar("""
+        SELECT e.id_empleado, split_part(e.nombre_completo, ' ', 1) AS nombre
+        FROM identidad.empleados e LEFT JOIN identidad.usuarios u USING (id_empleado)
+        WHERE e.id_sede = %s AND e.estado = 'ACTIVO'
+          AND ((u.estado = 'ACTIVO' AND u.rol = 'VENDEDOR') OR upper(e.cargo) = 'VENDEDOR')
+        ORDER BY e.id_empleado
+    """, (id_sede,))

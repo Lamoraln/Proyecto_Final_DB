@@ -1,0 +1,7 @@
+BEGIN;
+CREATE TABLE IF NOT EXISTS ventas.checkout_solicitudes (
+    id_solicitud UUID PRIMARY KEY,
+    respuesta JSONB NOT NULL,
+    fecha TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+COMMIT;
