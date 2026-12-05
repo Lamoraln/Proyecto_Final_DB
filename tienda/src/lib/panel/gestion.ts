@@ -1,4 +1,4 @@
-import { consultar } from './api';
+import { consultar, indiceCatalogo } from './api';
 import type { Perfil } from './sesion';
 
 type Registro = Record<string, string | number | boolean | null>;
@@ -239,6 +239,8 @@ export async function montarGestion(main: HTMLElement, pagina: string, perfil: P
       let numero = 1;
       let solicitud = 0;
       let datos: Pagina = { filas: [], siguiente: false };
+      // Nombres de categoría para mostrar id_categoria como texto en productos.
+      let nombresCategoria = new Map<any, any>();
 
       function render() {
         const nombre = selector.value;
@@ -276,6 +278,8 @@ export async function montarGestion(main: HTMLElement, pagina: string, perfil: P
                 ? 'disponible' : /^(PENDIENTE|PARCIAL|EN_TRANSITO|SOLICITADA)$/.test(String(valor)) ? 'bajo' : 'ausente');
               insignia.textContent = rotulo(String(valor).toLowerCase());
               celda.append(insignia);
+            } else if (campo === 'id_categoria' && nombresCategoria.has(valor)) {
+              celda.textContent = nombresCategoria.get(valor).nombre;
             } else {
               celda.textContent = valor === true ? 'Sí' : valor === false ? 'No' : String(valor ?? '—');
             }
@@ -388,6 +392,7 @@ export async function montarGestion(main: HTMLElement, pagina: string, perfil: P
         void cargar();
       });
       buscar.addEventListener('input', render);
+      if (servicio === 'catalogo') nombresCategoria = await indiceCatalogo<any>('categorias', 'id_categoria');
       panel.replaceChildren(cabecera, barraTienda, aviso, listado, navegacion, dialogo);
       mostrarPublicar();
       preparada = true;
